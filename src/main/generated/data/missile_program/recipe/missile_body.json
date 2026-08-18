@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "missile_program:missile_casing",
+    "G": "minecraft:gunpowder",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    " C ",
+    "IGI",
+    "IGI"
+  ],
+  "result": {
+    "id": "missile_program:missile_body"
+  }
+}

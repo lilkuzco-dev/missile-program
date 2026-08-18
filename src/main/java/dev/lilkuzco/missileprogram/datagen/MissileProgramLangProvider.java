@@ -47,5 +47,33 @@ public final class MissileProgramLangProvider extends FabricLanguageProvider {
         builder.add("missile_program.tooltip.damage", "Damage at centre: %s hearts");
         builder.add("missile_program.tooltip.denial", "Fallout: %s blocks for %ss");
         builder.add("missile_program.tooltip.silo_only", "Requires a silo");
+
+        builder.add(MissileProgramItems.MISSILE_BODY, "Missile Body");
+        builder.add(MissileProgramBlocks.REINFORCED_CONCRETE, "Reinforced Concrete");
+        builder.add(MissileProgramBlocks.LAUNCH_PAD, "Launch Pad");
+        builder.add(MissileProgramBlocks.MISSILE_SILO, "Missile Silo");
+
+        builder.add("container.missile_program.launch_pad", "Launch Pad");
+        builder.add("container.missile_program.silo", "Missile Silo");
+        builder.add("container.missile_program.rail_launcher", "Rail Launcher");
+
+        builder.add("missile_program.centrifuge.feed", "Uranium + redstone in, plutonium out");
+
+        builder.add("missile_program.terminal.target", "Target");
+        builder.add("missile_program.terminal.set", "Set");
+        builder.add("missile_program.terminal.arm", "Arm");
+        builder.add("missile_program.terminal.confirm", "Confirm");
+        builder.add("missile_program.terminal.abort", "Abort");
+        builder.add("missile_program.terminal.confirm_hint", "Click again to commit");
+        builder.add("missile_program.terminal.state.idle", "Standing by");
+        builder.add("missile_program.terminal.state.no_missile", "No missile loaded");
+        builder.add("missile_program.terminal.state.no_target", "No target set");
+        builder.add("missile_program.terminal.state.bad_structure", "Structure incomplete");
+        builder.add("missile_program.terminal.state.tier_refused", "Warhead too large");
+        builder.add("missile_program.terminal.state.out_of_range", "Target out of range");
+        builder.add("missile_program.terminal.state.ready", "Ready to fire");
+        builder.add("missile_program.terminal.state.countdown", "LAUNCH SEQUENCE");
+        builder.add("missile_program.msg.refused", "Launch refused: %s");
+        builder.add("missile_program.msg.aborted", "Launch aborted");
     }
 }

@@ -49,7 +49,11 @@ public final class MissileProgramTab {
                 MissileProgramItems.PLUTONIUM_INGOT,
                 MissileProgramItems.DEPLETED_URANIUM,
                 MissileProgramItems.MISSILE_CASING,
-                MissileProgramItems.GUIDANCE_COMPUTER);
+                MissileProgramItems.MISSILE_BODY,
+                MissileProgramItems.GUIDANCE_COMPUTER,
+                MissileProgramBlocks.REINFORCED_CONCRETE.asItem(),
+                MissileProgramBlocks.LAUNCH_PAD.asItem(),
+                MissileProgramBlocks.MISSILE_SILO.asItem());
     }
 
     public static void register() {

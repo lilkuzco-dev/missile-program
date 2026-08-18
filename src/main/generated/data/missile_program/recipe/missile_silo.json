@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:redstone_block",
+    "O": "minecraft:observer",
+    "R": "missile_program:reinforced_concrete",
+    "U": "missile_program:depleted_uranium"
+  },
+  "pattern": [
+    "UOU",
+    "RDR",
+    "RRR"
+  ],
+  "result": {
+    "id": "missile_program:missile_silo"
+  }
+}

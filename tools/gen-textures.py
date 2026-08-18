@@ -232,6 +232,44 @@ def warhead_item(width, height, body, accent, stripes, seed, bands=1):
                 out[y * width + x] = shade(body, -30)
     return out
 
+
+def concrete(width, height, base, seed):
+    """Reinforced concrete: aggregate speckle with a faint rebar grid showing through."""
+    rng = Rng(seed)
+    out = []
+    for y in range(height):
+        for x in range(width):
+            tone = -rng.below(17)
+            # The rebar grid, just visible.
+            if x % 8 == 3 or y % 8 == 3:
+                tone += 12
+            out.append(shade(base, tone))
+    return out
+
+
+def pad_top(width, height, base, accent, seed):
+    """A launcher deck: hazard border around a central blast opening."""
+    rng = Rng(seed)
+    out = []
+    for y in range(height):
+        for x in range(width):
+            edge = min(x, y, width - 1 - x, height - 1 - y)
+            cx, cy = x - width / 2.0 + 0.5, y - height / 2.0 + 0.5
+            radius = (cx * cx + cy * cy) ** 0.5
+
+            if radius < 3.2:
+                colour = (18, 18, 22, 255)           # the opening
+                tone = -rng.below(6)
+            elif edge < 2:
+                # Hazard chevrons on the rim.
+                colour = accent if ((x + y) % 6) < 3 else shade(base, -26)
+                tone = -rng.below(9)
+            else:
+                colour = base
+                tone = -rng.below(13)
+            out.append(shade(colour, tone))
+    return out
+
 # ------------------------------------------------------------------ the sheet
 
 STONE = (128, 128, 128, 255)
@@ -254,6 +292,11 @@ WH_HEAVY_BODY = (78, 80, 84, 255)
 WH_MINI_ACCENT = (206, 190, 70, 255)
 WH_TACTICAL_ACCENT = (222, 132, 48, 255)
 WH_MD_ACCENT = (226, 66, 58, 255)
+
+CONCRETE = (138, 136, 130, 255)
+PAD_DECK = (108, 112, 116, 255)
+SILO_DECK = (86, 90, 96, 255)
+HAZARD = (214, 174, 54, 255)
 
 
 def build(target):
@@ -305,6 +348,17 @@ def build(target):
          warhead_item(16, 16, WH_HEAVY_BODY, WH_TACTICAL_ACCENT, True, 0x51A8D))
     item('mass_destruction_warhead', 16, 16,
          warhead_item(16, 16, WH_HEAVY_BODY, WH_MD_ACCENT, True, 0x51A8E))
+
+    # Launch infrastructure.
+    block('reinforced_concrete', 16, 16, concrete(16, 16, CONCRETE, 0x51A90))
+    block('launch_pad_top', 16, 16, pad_top(16, 16, PAD_DECK, HAZARD, 0x51A91))
+    block('launch_pad_side', 16, 16, metal_block(16, 16, PAD_DECK, 0x51A92))
+    block('missile_silo_top', 16, 16, pad_top(16, 16, SILO_DECK, HAZARD, 0x51A93))
+    block('missile_silo_side', 16, 16, metal_block(16, 16, SILO_DECK, 0x51A94))
+
+    # The airframe with nothing in the nose: same silhouette as a warhead, bare casing.
+    item('missile_body', 16, 16,
+         warhead_item(16, 16, STEEL, shade(STEEL, -34), False, 0x51A95))
 
 
 def main():

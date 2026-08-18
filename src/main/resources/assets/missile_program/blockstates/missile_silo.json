@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "missile_program:block/missile_silo"
+    },
+    "lit=true": {
+      "model": "missile_program:block/missile_silo"
+    }
+  }
+}

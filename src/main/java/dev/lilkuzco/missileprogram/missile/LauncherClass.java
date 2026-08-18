@@ -34,6 +34,12 @@ public enum LauncherClass {
     /** The silo. The whole ladder, the biggest booster, and the only guidance upgrade slot. */
     SILO("silo", new Booster("silo_booster", 340.0, 70.0, 60_000.0, 230.0, 255.0), true, 1.105);
 
+    /** For the block codec: launcher blocks differ only by which of these they are. */
+    public static final com.mojang.serialization.Codec<LauncherClass> CODEC =
+            com.mojang.serialization.Codec.STRING.xmap(
+                    name -> valueOf(name.toUpperCase(java.util.Locale.ROOT)),
+                    value -> value.name().toLowerCase(java.util.Locale.ROOT));
+
     /** A first stage bolted under the standard airframe. Sheds at burnout like any stage. */
     public record Booster(String engineName, double fuelMass, double dryMass,
                           double thrustVacuum, double ispSeaLevel, double ispVacuum) {}

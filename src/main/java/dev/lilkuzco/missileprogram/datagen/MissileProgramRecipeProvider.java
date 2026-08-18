@@ -1,6 +1,7 @@
 package dev.lilkuzco.missileprogram.datagen;
 
 import dev.lilkuzco.missileprogram.MissileProgramBlocks;
+import dev.lilkuzco.missileprogram.MissileProgramBlocks;
 import dev.lilkuzco.missileprogram.MissileProgramItems;
 import dev.lilkuzco.missileprogram.warhead.Warhead;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -162,6 +163,55 @@ public final class MissileProgramRecipeProvider extends FabricRecipeProvider {
                         .pattern("PUP")
                         .unlockedBy("has_plutonium", has(MissileProgramItems.PLUTONIUM_INGOT))
                         .save(output);
+
+                // ---- launch infrastructure -------------------------------
+
+                shaped(RecipeCategory.MISC, MissileProgramItems.MISSILE_BODY)
+                        .define('C', MissileProgramItems.MISSILE_CASING)
+                        .define('I', Items.IRON_INGOT)
+                        .define('G', Items.GUNPOWDER)
+                        .pattern(" C ")
+                        .pattern("IGI")
+                        .pattern("IGI")
+                        .unlockedBy("has_casing", has(MissileProgramItems.MISSILE_CASING))
+                        .save(output);
+
+                shaped(RecipeCategory.BUILDING_BLOCKS,
+                                MissileProgramBlocks.REINFORCED_CONCRETE, 8)
+                        .define('S', Items.STONE)
+                        .define('I', Items.IRON_INGOT)
+                        .define('G', Items.GRAVEL)
+                        .pattern("SIS")
+                        .pattern("IGI")
+                        .pattern("SIS")
+                        .unlockedBy("has_iron", has(Items.IRON_INGOT))
+                        .save(output);
+
+                // The pad's recipe is cheap on purpose. Its real cost is the 3x3 apron of
+                // reinforced concrete it refuses to fire without.
+                shaped(RecipeCategory.MISC, MissileProgramBlocks.LAUNCH_PAD)
+                        .define('R', MissileProgramBlocks.REINFORCED_CONCRETE)
+                        .define('I', Items.IRON_INGOT)
+                        .define('D', Items.REDSTONE)
+                        .pattern("IDI")
+                        .pattern("RRR")
+                        .pattern("RRR")
+                        .unlockedBy("has_concrete", has(MissileProgramBlocks.REINFORCED_CONCRETE))
+                        .save(output);
+
+                // Likewise the silo: the recipe is a control head, the cost is an eight-block
+                // lined shaft underneath it.
+                shaped(RecipeCategory.MISC, MissileProgramBlocks.MISSILE_SILO)
+                        .define('R', MissileProgramBlocks.REINFORCED_CONCRETE)
+                        .define('O', Items.OBSERVER)
+                        .define('D', Items.REDSTONE_BLOCK)
+                        .define('U', MissileProgramItems.DEPLETED_URANIUM)
+                        .pattern("UOU")
+                        .pattern("RDR")
+                        .pattern("RRR")
+                        .unlockedBy("has_depleted", has(MissileProgramItems.DEPLETED_URANIUM))
+                        .save(output);
+
             }
 
             private net.minecraft.world.item.Item warhead(Warhead tier) {

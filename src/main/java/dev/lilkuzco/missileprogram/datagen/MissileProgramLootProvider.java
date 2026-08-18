@@ -26,5 +26,8 @@ public final class MissileProgramLootProvider extends FabricBlockLootSubProvider
         dropSelf(MissileProgramBlocks.RAW_URANIUM_BLOCK);
         dropSelf(MissileProgramBlocks.URANIUM_BLOCK);
         dropSelf(MissileProgramBlocks.CENTRIFUGE);
+        dropSelf(MissileProgramBlocks.REINFORCED_CONCRETE);
+        dropSelf(MissileProgramBlocks.LAUNCH_PAD);
+        dropSelf(MissileProgramBlocks.MISSILE_SILO);
     }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "missile_program:block/launch_pad"
+    },
+    "lit=true": {
+      "model": "missile_program:block/launch_pad"
+    }
+  }
+}

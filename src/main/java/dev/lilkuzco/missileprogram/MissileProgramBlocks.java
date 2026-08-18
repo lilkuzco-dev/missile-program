@@ -1,6 +1,8 @@
 package dev.lilkuzco.missileprogram;
 
+import dev.lilkuzco.missileprogram.launcher.LauncherBlock;
 import dev.lilkuzco.missileprogram.material.CentrifugeBlock;
+import dev.lilkuzco.missileprogram.missile.LauncherClass;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -82,6 +84,47 @@ public final class MissileProgramBlocks {
                     .instrument(NoteBlockInstrument.IRON_XYLOPHONE)
                     .requiresCorrectToolForDrops()
                     .strength(3.5F, 6.0F)
+                    .sound(SoundType.METAL));
+
+    // ---- launch infrastructure -------------------------------------------
+
+    /**
+     * The structural block both ground launchers are built from.
+     *
+     * <p>High blast resistance on purpose: a launcher should survive being near something else
+     * going off, and a silo you can crater with a Hornet is not a silo.
+     */
+    public static final Block REINFORCED_CONCRETE = register(
+            "reinforced_concrete", Block::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .requiresCorrectToolForDrops()
+                    .strength(6.0F, 60.0F)
+                    .sound(SoundType.STONE));
+
+    /** Cheapest launcher. Conventional tiers and the Mini, nothing heavier. */
+    public static final Block LAUNCH_PAD = register(
+            "launch_pad",
+            properties -> new LauncherBlock(LauncherClass.PAD, properties),
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                    .instrument(NoteBlockInstrument.IRON_XYLOPHONE)
+                    .requiresCorrectToolForDrops()
+                    .strength(4.5F, 12.0F)
+                    .lightLevel(state -> state.getValue(LauncherBlock.LIT) ? 10 : 0)
+                    .sound(SoundType.METAL));
+
+    /** The centrepiece. The whole ladder, the guidance slot, and a shaft to dig. */
+    public static final Block MISSILE_SILO = register(
+            "missile_silo",
+            properties -> new LauncherBlock(LauncherClass.SILO, properties),
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .instrument(NoteBlockInstrument.IRON_XYLOPHONE)
+                    .requiresCorrectToolForDrops()
+                    .strength(6.0F, 60.0F)
+                    .lightLevel(state -> state.getValue(LauncherBlock.LIT) ? 12 : 0)
                     .sound(SoundType.METAL));
 
     static void register() {

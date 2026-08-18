@@ -57,7 +57,10 @@ public final class MissileProgramTagProvider {
                     .add(keyOf(MissileProgramBlocks.DEEPSLATE_URANIUM_ORE))
                     .add(keyOf(MissileProgramBlocks.RAW_URANIUM_BLOCK))
                     .add(keyOf(MissileProgramBlocks.URANIUM_BLOCK))
-                    .add(keyOf(MissileProgramBlocks.CENTRIFUGE));
+                    .add(keyOf(MissileProgramBlocks.CENTRIFUGE))
+                    .add(keyOf(MissileProgramBlocks.REINFORCED_CONCRETE))
+                    .add(keyOf(MissileProgramBlocks.LAUNCH_PAD))
+                    .add(keyOf(MissileProgramBlocks.MISSILE_SILO));
 
             // Iron-tier to break. Uranium is a mid-game material, not a starting one.
             builder(BlockTags.NEEDS_IRON_TOOL)

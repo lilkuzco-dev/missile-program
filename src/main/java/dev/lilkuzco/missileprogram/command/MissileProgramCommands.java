@@ -5,7 +5,11 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.lilkuzco.missileprogram.MissileProgramBlocks;
+import dev.lilkuzco.missileprogram.MissileProgramBlocks;
+import dev.lilkuzco.missileprogram.MissileProgramItems;
 import dev.lilkuzco.missileprogram.MissileProgramTab;
+import dev.lilkuzco.missileprogram.launcher.LauncherBlockEntity;
+import dev.lilkuzco.missileprogram.launcher.LauncherStructure;
 import dev.lilkuzco.missileprogram.warhead.AreaStrike;
 import dev.lilkuzco.missileprogram.warhead.BlastQueue;
 import dev.lilkuzco.missileprogram.warhead.FalloutState;
@@ -21,6 +25,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.phys.Vec3;
@@ -73,6 +78,16 @@ public final class MissileProgramCommands {
                                                 .then(Commands.argument("target",
                                                                 Vec3Argument.vec3())
                                                         .executes(MissileProgramCommands::launch))))))
+
+                .then(Commands.literal("buildlauncher")
+                        .then(Commands.argument("kind", StringArgumentType.word())
+                                .then(Commands.argument("tier", StringArgumentType.word())
+                                        .then(Commands.argument("guidance",
+                                                        StringArgumentType.word())
+                                                .then(Commands.argument("target",
+                                                                Vec3Argument.vec3())
+                                                        .executes(MissileProgramCommands
+                                                                ::buildLauncher))))))
 
                 .then(Commands.literal("flights")
                         .executes(MissileProgramCommands::flights))
@@ -131,6 +146,95 @@ public final class MissileProgramCommands {
                     "  registered but NOT in the tab: " + String.join(", ", missingFromTab)));
         }
         return missingFromTab.isEmpty() ? 1 : 0;
+    }
+
+    // ---- launcher harness -------------------------------------------------
+
+    /**
+     * Build a working launcher, load it, target it and arm it, in one command.
+     *
+     * <p>Purely a verification harness. Placing 24 blocks of shaft lining by hand through a server
+     * console is not a test of anything, and the thing actually worth testing — that structure
+     * validation, tier gating, the countdown and the launch all agree with each other — is
+     * downstream of that tedium.
+     */
+    private static int buildLauncher(CommandContext<CommandSourceStack> context)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String kind = StringArgumentType.getString(context, "kind");
+        String tierName = StringArgumentType.getString(context, "tier");
+        boolean guided = StringArgumentType.getString(context, "guidance")
+                .equalsIgnoreCase("guided");
+        net.minecraft.world.phys.Vec3 target = Vec3Argument.getVec3(context, "target");
+
+        Warhead warhead = tierByName(tierName);
+        if (warhead == null) {
+            context.getSource().sendFailure(Component.literal("unknown warhead '" + tierName + "'"));
+            return 0;
+        }
+        boolean silo = kind.equalsIgnoreCase("silo");
+
+        ServerLevel level = context.getSource().getLevel();
+        BlockPos base = BlockPos.containing(context.getSource().getPosition());
+        BlockPos pad = new BlockPos(base.getX(), base.getY(), base.getZ());
+
+        var concrete = MissileProgramBlocks.REINFORCED_CONCRETE.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+
+        if (silo) {
+            for (int depth = 1; depth <= LauncherStructure.SILO_DEPTH; depth++) {
+                BlockPos centre = pad.below(depth);
+                level.setBlockAndUpdate(centre, air);
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dz == 0) continue;
+                        level.setBlockAndUpdate(centre.offset(dx, 0, dz), concrete);
+                    }
+                }
+            }
+        } else {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    level.setBlockAndUpdate(pad.offset(dx, -1, dz), concrete);
+                }
+            }
+        }
+
+        // Clear the sky above it.
+        for (int dy = 1; dy <= 6; dy++) {
+            level.setBlockAndUpdate(pad.above(dy), air);
+        }
+
+        level.setBlockAndUpdate(pad, (silo ? MissileProgramBlocks.MISSILE_SILO
+                : MissileProgramBlocks.LAUNCH_PAD).defaultBlockState());
+
+        if (!(level.getBlockEntity(pad) instanceof LauncherBlockEntity launcher)) {
+            context.getSource().sendFailure(Component.literal("the launcher did not place"));
+            return 0;
+        }
+
+        launcher.setItem(LauncherBlockEntity.SLOT_BODY,
+                new ItemStack(MissileProgramItems.MISSILE_BODY));
+        launcher.setItem(LauncherBlockEntity.SLOT_WARHEAD,
+                new ItemStack(MissileProgramItems.itemFor(warhead)));
+        if (guided && silo) {
+            launcher.setItem(LauncherBlockEntity.SLOT_GUIDANCE,
+                    new ItemStack(MissileProgramItems.GUIDANCE_COMPUTER));
+        }
+        launcher.setTarget(BlockPos.containing(target));
+
+        String why = launcher.arm(level);
+        if (why != null) {
+            context.getSource().sendFailure(Component.literal("arm refused: " + why));
+            return 0;
+        }
+
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s built at %s, %s %s armed at %.0f %.0f %.0f - T-%d s",
+                silo ? "silo" : "pad", pad.toShortString(),
+                guided && silo ? "guided" : "unguided", warhead.id(),
+                target.x, target.y, target.z,
+                LauncherBlockEntity.COUNTDOWN_TICKS / 20)), false);
+        return 1;
     }
 
     // ---- flight -----------------------------------------------------------

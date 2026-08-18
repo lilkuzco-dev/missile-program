@@ -1,6 +1,9 @@
 // 26.2	-999999999-01-01T00:00:00	Missile Program/Block Loot Tables
 348f6e45f8704cdc3508dccbe395af078f2a2775 data/missile_program/loot_table/blocks/centrifuge.json
 9463fcec9e336d14911cb3c8e7c1f9c760ba9615 data/missile_program/loot_table/blocks/deepslate_uranium_ore.json
+b621fe46abafe15cd15bb8057659f9264d514242 data/missile_program/loot_table/blocks/launch_pad.json
+9f63ca4e850c4218380228aacaeedce3eb239bfc data/missile_program/loot_table/blocks/missile_silo.json
 4a44fe5fc9b063886e57a7338b779e5554dc758e data/missile_program/loot_table/blocks/raw_uranium_block.json
+cc8edee5b6f8ee9563f537bb0f174b2bf010ba07 data/missile_program/loot_table/blocks/reinforced_concrete.json
 ddb1d38f3febae305860f2bfc2448d9a78f5eae5 data/missile_program/loot_table/blocks/uranium_block.json
 dd49d49adc292698004f1dd2cb36f1232f01829f data/missile_program/loot_table/blocks/uranium_ore.json

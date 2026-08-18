@@ -59,6 +59,16 @@ public final class MissileProgramItems {
     public static final Item MISSILE_CASING = register("missile_casing", Item::new);
 
     /**
+     * The airframe: motor, fins, and a socket where the warhead goes.
+     *
+     * <p>One body rather than a ladder of them, deliberately. Range and speed already vary with
+     * what is bolted to the front — a 400 kg Mass Destruction warhead flies far shorter than a
+     * 40 kg Hornet on the same motor, because kinetics works that out from the mass rather than
+     * from a table. A second airframe would be a second knob controlling the same thing.
+     */
+    public static final Item MISSILE_BODY = register("missile_body", Item::new);
+
+    /**
      * Unlocks terminal-phase course correction — the difference between a missile that flies its
      * arc and one that corrects toward the target in the last leg.
      *

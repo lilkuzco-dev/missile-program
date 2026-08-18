@@ -1,6 +1,8 @@
 package dev.lilkuzco.missileprogram.client;
 
+import dev.lilkuzco.missileprogram.MissileProgramMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
  * Client entrypoint: renderers, models, screens and the particle trail.
@@ -13,5 +15,7 @@ public final class MissileProgramClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        MenuScreens.register(MissileProgramMenus.CENTRIFUGE, CentrifugeScreen::new);
+        MenuScreens.register(MissileProgramMenus.LAUNCHER, LauncherScreen::new);
     }
 }
