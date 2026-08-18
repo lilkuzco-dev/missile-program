@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Procedural texture generator for missile_program.
+
+Every texture this mod ships is computed here rather than drawn, which makes originality
+structural instead of asserted: the art is a program, the program is in the repository, and
+re-running it reproduces every file byte for byte.
+
+Deliberately parameterised by size. Cosmos' generator hardcoded 16x16 and silently truncated two
+64x64 entity sheets to their top-left corner; every block texture is 16x16, so nothing complained
+for months (CLAUDE.md rule 9). This one takes width and height everywhere and asserts the buffer
+it writes matches the size it was asked for.
+
+Usage:  python3 tools/gen-textures.py [--check]
+        --check regenerates into a temp dir and diffs, without touching the tree.
+"""
+
+import argparse
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import zlib
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'missile_program', 'textures')
+
+
+# ---------------------------------------------------------------- PNG writing
+
+def write_png(path, width, height, pixels):
+    """Write RGBA8 pixels (a flat list of (r,g,b,a)) as a PNG.
+
+    Asserts the pixel count matches width*height so a generator that produced the wrong shape
+    fails here rather than shipping a truncated sheet.
+    """
+    if len(pixels) != width * height:
+        raise ValueError(
+            f'{path}: got {len(pixels)} pixels for a {width}x{height} image '
+            f'({width * height} expected) - the generator and the declared size disagree')
+
+    raw = bytearray()
+    for y in range(height):
+        raw.append(0)  # filter type 0 (None) for this scanline
+        for x in range(width):
+            r, g, b, a = pixels[y * width + x]
+            raw += bytes((r & 255, g & 255, b & 255, a & 255))
+
+    def chunk(tag, data):
+        return (struct.pack('>I', len(data)) + tag + data
+                + struct.pack('>I', zlib.crc32(tag + data) & 0xFFFFFFFF))
+
+    png = b'\x89PNG\r\n\x1a\n'
+    png += chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0))
+    png += chunk(b'IDAT', zlib.compress(bytes(raw), 9))
+    png += chunk(b'IEND', b'')
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as handle:
+        handle.write(png)
+
+
+# ------------------------------------------------------------------- utility
+
+class Rng:
+    """SplitMix64. Deterministic and seeded per texture, so output is reproducible."""
+
+    def __init__(self, seed):
+        self.state = seed & 0xFFFFFFFFFFFFFFFF
+
+    def next(self):
+        self.state = (self.state + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+        z = self.state
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+        return z ^ (z >> 31)
+
+    def float(self):
+        return (self.next() >> 11) / float(1 << 53)
+
+    def below(self, n):
+        return self.next() % n
+
+
+def clamp8(v):
+    return max(0, min(255, int(v)))
+
+
+def shade(base, amount):
+    r, g, b, a = base
+    return (clamp8(r + amount), clamp8(g + amount), clamp8(b + amount), a)
+
+
+# ------------------------------------------------------------------- recipes
+
+def noisy_fill(width, height, base, spread, seed):
+    """A stone-like matrix: the base colour jittered per pixel."""
+    rng = Rng(seed)
+    out = []
+    for _ in range(width * height):
+        out.append(shade(base, rng.below(spread * 2 + 1) - spread))
+    return out
+
+
+def scatter_flecks(pixels, width, height, colour, glow, count, seed):
+    """Speckle glowing flecks over a matrix.
+
+    Each fleck is a bright core with a darker rim, which is what makes an ore read as embedded in
+    the rock rather than painted on top of it.
+    """
+    rng = Rng(seed)
+    for _ in range(count):
+        cx = rng.below(width)
+        cy = rng.below(height)
+        pixels[cy * width + cx] = colour
+        # A dim halo on two neighbours: enough to suggest depth, cheap enough to stay crisp.
+        for dx, dy in ((1, 0), (0, 1)):
+            nx, ny = cx + dx, cy + dy
+            if nx < width and ny < height and rng.float() < 0.55:
+                pixels[ny * width + nx] = shade(colour, -glow)
+    return pixels
+
+
+def metal_block(width, height, base, seed, rivets=True):
+    """A plated metal block: panel shading, a border, and rivets in the corners."""
+    rng = Rng(seed)
+    out = []
+    for y in range(height):
+        for x in range(width):
+            edge = min(x, y, width - 1 - x, height - 1 - y)
+            tone = 18 if edge == 0 else (8 if edge == 1 else 0)
+            out.append(shade(base, tone - rng.below(9)))
+    if rivets:
+        for rx, ry in ((2, 2), (width - 3, 2), (2, height - 3), (width - 3, height - 3)):
+            out[ry * width + rx] = shade(base, 46)
+    return out
+
+
+def ingot(width, height, base, seed):
+    """A flat item ingot: a lozenge with a lit top-left bevel."""
+    rng = Rng(seed)
+    out = [(0, 0, 0, 0)] * (width * height)
+    top, bottom = 5, height - 5
+    for y in range(top, bottom):
+        inset = 4 if y in (top, bottom - 1) else 3
+        for x in range(inset, width - inset):
+            lit = 26 if (y == top or x == inset) else (-22 if y == bottom - 1 else 0)
+            out[y * width + x] = shade(base, lit - rng.below(7))
+    return out
+
+
+def raw_lump(width, height, base, seed):
+    """A raw chunk: an irregular blob rather than a shaped bar."""
+    rng = Rng(seed)
+    out = [(0, 0, 0, 0)] * (width * height)
+    cx, cy = width / 2.0, height / 2.0
+    for y in range(height):
+        for x in range(width):
+            dx, dy = (x + 0.5 - cx) / (width / 2.0), (y + 0.5 - cy) / (height / 2.0)
+            d = dx * dx + dy * dy
+            if d < 0.55 + rng.float() * 0.18:
+                lit = 22 if (dx + dy) < -0.35 else (-20 if (dx + dy) > 0.5 else 0)
+                out[y * width + x] = shade(base, lit - rng.below(11))
+    return out
+
+
+def cylinder_item(width, height, base, tip, seed):
+    """A casing: a vertical tube with a shaded barrel and a coloured tip."""
+    rng = Rng(seed)
+    out = [(0, 0, 0, 0)] * (width * height)
+    left, right = 5, width - 5
+    for y in range(2, height - 2):
+        for x in range(left, right):
+            across = (x - left) / float(right - left - 1) if right - left > 1 else 0.5
+            lit = int(30 - 60 * across)
+            colour = tip if y < 5 else base
+            out[y * width + x] = shade(colour, lit - rng.below(7))
+    return out
+
+
+def circuit_item(width, height, board, trace, seed):
+    """A guidance computer: a board with traces and a couple of bright contacts."""
+    rng = Rng(seed)
+    out = [(0, 0, 0, 0)] * (width * height)
+    for y in range(3, height - 3):
+        for x in range(3, width - 3):
+            out[y * width + x] = shade(board, -rng.below(9))
+    for y in range(4, height - 4, 3):
+        for x in range(4, width - 4):
+            out[y * width + x] = shade(trace, -rng.below(5))
+    for x, y in ((5, 5), (width - 6, height - 6)):
+        out[y * width + x] = shade(trace, 60)
+    return out
+
+
+# ------------------------------------------------------------------ the sheet
+
+STONE = (128, 128, 128, 255)
+DEEPSLATE = (77, 77, 82, 255)
+URANIUM_GLOW = (126, 232, 88, 255)
+URANIUM_METAL = (86, 122, 70, 255)
+RAW_URANIUM = (104, 126, 84, 255)
+PLUTONIUM_GLOW = (176, 96, 226, 255)
+DEPLETED = (74, 76, 70, 255)
+STEEL = (122, 126, 130, 255)
+OLIVE = (94, 102, 68, 255)
+BOARD = (46, 74, 58, 255)
+TRACE = (196, 168, 74, 255)
+
+
+def build(target):
+    def block(name, width, height, pixels):
+        write_png(os.path.join(target, 'block', name + '.png'), width, height, pixels)
+
+    def item(name, width, height, pixels):
+        write_png(os.path.join(target, 'item', name + '.png'), width, height, pixels)
+
+    # Ores: a stone matrix with glowing flecks embedded in it.
+    block('uranium_ore', 16, 16, scatter_flecks(
+        noisy_fill(16, 16, STONE, 10, 0x51A7E), 16, 16,
+        URANIUM_GLOW, 42, 14, 0xBEEF01))
+    block('deepslate_uranium_ore', 16, 16, scatter_flecks(
+        noisy_fill(16, 16, DEEPSLATE, 8, 0x51A7F), 16, 16,
+        URANIUM_GLOW, 42, 14, 0xBEEF02))
+
+    block('raw_uranium_block', 16, 16, scatter_flecks(
+        noisy_fill(16, 16, RAW_URANIUM, 14, 0x51A80), 16, 16,
+        URANIUM_GLOW, 30, 22, 0xBEEF03))
+    block('uranium_block', 16, 16, metal_block(16, 16, URANIUM_METAL, 0x51A81))
+
+    # The centrifuge reads as machinery: a plated body, a darker top with a rotor mark.
+    block('centrifuge_side', 16, 16, metal_block(16, 16, STEEL, 0x51A82))
+    top = metal_block(16, 16, shade(STEEL, -16), 0x51A83)
+    for y in range(6, 10):
+        for x in range(6, 10):
+            top[y * 16 + x] = shade(URANIUM_GLOW, -40)
+    block('centrifuge_top', 16, 16, top)
+
+    # Items.
+    item('raw_uranium', 16, 16, raw_lump(16, 16, RAW_URANIUM, 0x51A84))
+    item('uranium_ingot', 16, 16, ingot(16, 16, URANIUM_METAL, 0x51A85))
+    item('plutonium_ingot', 16, 16, ingot(16, 16, (72, 48, 96, 255), 0x51A86))
+    item('depleted_uranium', 16, 16, ingot(16, 16, DEPLETED, 0x51A87))
+    item('missile_casing', 16, 16, cylinder_item(16, 16, STEEL, OLIVE, 0x51A88))
+    item('guidance_computer', 16, 16, circuit_item(16, 16, BOARD, TRACE, 0x51A89))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--check', action='store_true',
+                        help='regenerate into a temp dir and diff; do not touch the tree')
+    args = parser.parse_args()
+
+    if not args.check:
+        build(ASSETS)
+        count = sum(len(files) for _, _, files in os.walk(ASSETS))
+        print(f'wrote {count} textures into {os.path.relpath(ASSETS, ROOT)}')
+        return 0
+
+    tmp = tempfile.mkdtemp(prefix='missile-textures-')
+    try:
+        build(tmp)
+        drift = []
+        for base, _, files in os.walk(tmp):
+            for name in files:
+                fresh = os.path.join(base, name)
+                live = os.path.join(ASSETS, os.path.relpath(fresh, tmp))
+                if not os.path.exists(live):
+                    drift.append(f'missing: {os.path.relpath(live, ROOT)}')
+                elif open(fresh, 'rb').read() != open(live, 'rb').read():
+                    drift.append(f'differs: {os.path.relpath(live, ROOT)}')
+        if drift:
+            print('texture drift - the tree does not match the generator:')
+            for line in drift:
+                print('  ' + line)
+            return 1
+        print('textures match the generator')
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

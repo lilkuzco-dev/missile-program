@@ -1,0 +1,4 @@
+// 26.2	-999999999-01-01T00:00:00	Missile Program/Missile Program Worldgen
+c8e33666f79bfae9483c3250763d688f553fbb98 data/missile_program/worldgen/configured_feature/ore_uranium.json
+dbd5a3b0f151049a616a3bde566ca59f62eb9cf9 data/missile_program/worldgen/placed_feature/ore_uranium.json
+1b88b96fd663adf6b55f8c606247ccdccbb14bbe data/missile_program/worldgen/placed_feature/ore_uranium_deep.json

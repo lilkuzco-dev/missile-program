@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium",
+    "missile_program:raw_uranium"
+  ],
+  "result": {
+    "id": "missile_program:raw_uranium_block"
+  }
+}

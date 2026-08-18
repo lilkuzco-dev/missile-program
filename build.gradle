@@ -86,6 +86,13 @@ RUN_DIRS.each { taskName, dir ->
 	}
 }
 
+// Forward stdin so a dev server can be driven and stopped with `stop` rather than killed. A
+// killed server does not save, and CLAUDE.md rule 1 forbids the pattern-matched kill that
+// hunting one down usually turns into.
+tasks.matching { it.name == 'runServer' }.configureEach {
+	standardInput = System.in
+}
+
 tasks.matching { it.name == 'runGametest' }.configureEach {
 	doFirst {
 		new File(file(RUN_DIRS.runGametest), 'eula.txt').text =

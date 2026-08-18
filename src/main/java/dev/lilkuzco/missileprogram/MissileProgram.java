@@ -37,6 +37,15 @@ public final class MissileProgram implements ModInitializer {
     @Override
     public void onInitialize() {
         requireKineticsConstants();
+
+        MissileProgramBlocks.register();
+        MissileProgramItems.register();
+        MissileProgramBlockEntities.register();
+        MissileProgramMenus.register();
+        MissileProgramTab.register();
+        dev.lilkuzco.missileprogram.worldgen.MissileProgramWorldgen.register();
+        dev.lilkuzco.missileprogram.command.MissileProgramCommands.register();
+
         LOG.info("missile_program scaffolded against kinetics (g0={} m/s^2, Karman={} m)",
                 Constants.get().d("gravity.g0"),
                 Constants.get().d("atmosphere.karman_altitude_game"));

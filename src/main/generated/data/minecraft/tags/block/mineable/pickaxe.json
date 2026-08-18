@@ -1,0 +1,9 @@
+{
+  "values": [
+    "missile_program:uranium_ore",
+    "missile_program:deepslate_uranium_ore",
+    "missile_program:raw_uranium_block",
+    "missile_program:uranium_block",
+    "missile_program:centrifuge"
+  ]
+}

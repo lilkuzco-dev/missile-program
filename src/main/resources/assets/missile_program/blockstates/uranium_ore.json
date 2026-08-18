@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "missile_program:block/uranium_ore"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "minecraft:copper_ingot",
+    "E": "minecraft:ender_eye",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "CRC",
+    "RAR",
+    "CEC"
+  ],
+  "result": {
+    "id": "missile_program:guidance_computer"
+  }
+}

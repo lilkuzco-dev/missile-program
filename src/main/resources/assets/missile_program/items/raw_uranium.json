@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "missile_program:item/raw_uranium"
+  }
+}

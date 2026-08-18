@@ -1,0 +1,15 @@
+{
+  "block.missile_program.centrifuge": "Centrifuge",
+  "block.missile_program.deepslate_uranium_ore": "Deepslate Uranium Ore",
+  "block.missile_program.raw_uranium_block": "Block of Raw Uranium",
+  "block.missile_program.uranium_block": "Block of Uranium",
+  "block.missile_program.uranium_ore": "Uranium Ore",
+  "container.missile_program.centrifuge": "Centrifuge",
+  "item.missile_program.depleted_uranium": "Depleted Uranium",
+  "item.missile_program.guidance_computer": "Guidance Computer",
+  "item.missile_program.missile_casing": "Missile Casing",
+  "item.missile_program.plutonium_ingot": "Plutonium Ingot",
+  "item.missile_program.raw_uranium": "Raw Uranium",
+  "item.missile_program.uranium_ingot": "Uranium Ingot",
+  "itemGroup.missile_program.main": "Missile Program"
+}

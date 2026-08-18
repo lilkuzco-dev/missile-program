@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot",
+    "missile_program:uranium_ingot"
+  ],
+  "result": {
+    "id": "missile_program:uranium_block"
+  }
+}

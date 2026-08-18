@@ -1,0 +1,6 @@
+// 26.2	-999999999-01-01T00:00:00	Missile Program/Tags for minecraft:item
+09af00ad225cb725bae67d810ae865995e404135 data/c/tags/item/ingots.json
+dc477fc6e1da1b02b1a79575a8b7a92bd14492bb data/c/tags/item/ingots/plutonium.json
+2b8dc95c1fa9712cfb0a610a7bc18807b8af58cb data/c/tags/item/ingots/uranium.json
+e8446b96e5192bfea3d912fcb7cc56f973b55951 data/c/tags/item/raw_materials.json
+e8446b96e5192bfea3d912fcb7cc56f973b55951 data/c/tags/item/raw_materials/uranium.json
