@@ -119,6 +119,38 @@ public class MissileRenderTest implements FabricClientGameTest {
             context.takeScreenshot("missile_screen_centrifuge");
             context.getInput().pressKey(options -> options.keyInventory);
             context.waitTicks(10);
+
+            // ---- 5. a real launch, photographed -------------------------------
+            //
+            // This is the client smoke test as well as the payoff shot: a full launch-to-impact
+            // cycle running on a real client, with the renderer, the particle trail and the blast
+            // all live. A crash anywhere in that chain fails the run rather than being noticed
+            // by a player later.
+            server.runCommand("gamemode spectator @p");
+            server.runCommand("forceload add -64 -64 288 64");
+            // Behind the launch point looking along the flight path and slightly up, so the
+            // missile climbs away from the camera and stays in frame. Pointing at the launch
+            // site from the side puts it out of shot within a second — the first attempt
+            // photographed nothing but sky.
+            // CLOSE, and just off the launch axis. A missile is 0.25 x 1.6 blocks: at 70 blocks
+            // it is about ten pixels tall and the first two attempts photographed an empty sky
+            // that looked, in the log, exactly like a successful run.
+            // Directly behind the launch axis, looking due east (+X, which is yaw -90) and 25
+            // degrees up. The missile leaves at 40 degrees along +X, so it climbs straight up the
+            // middle of the frame. Two earlier attempts guessed the yaw and photographed sky.
+            server.runCommand("tp @p -6 100 0 -90 -25");
+            context.waitTicks(30);
+            server.runCommand(
+                    "execute positioned 0 101 0 run missileprogram launch mini_warhead rail "
+                    + "guided 260 100 0");
+            for (int frame = 0; frame < 5; frame++) {
+                context.waitTicks(4);
+                context.takeScreenshot("missile_flight_" + frame);
+            }
+            // The flight is 7.1 s; the frame loop above covers 3 s of it. Wait out the rest so
+            // the run photographs the impact rather than closing the world a second before it.
+            context.waitTicks(140);
+            context.takeScreenshot("missile_flight_impact");
         }
     }
 }

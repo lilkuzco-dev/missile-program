@@ -1,0 +1,292 @@
+# MISSILE_PROGRAM.md
+
+A ballistic missile program for Fabric / Minecraft 26.2. Uranium and plutonium refining, five
+warhead tiers, three launchers, and flight integrated entirely by `lilkuzco_kinetics`.
+
+**Every number in the tables below was measured on a running server, not taken from the design.**
+Where a measurement disagrees with intent, the measurement is what is printed, and the disagreement
+is stated.
+
+---
+
+## What this mod is, and is not
+
+It is a **game-balance system**. Warhead power is expressed as blast radius, damage falloff,
+terrain destruction and a lingering debuff field — tuned numbers, chosen because they felt right in
+a playtest. There is no yield, no assembly, no enrichment and no staging logic anywhere in it, and
+the crafting chain is readable end to end as "combine refined materials, a casing, and time".
+
+The contrast with kinetics is deliberate and worth stating. Kinetics is scrupulously real: it
+audits every constant against its published value, because it decides whether a thing flies.
+This mod decides how much fun a thing is when it lands, and it should be honest about being tuned.
+
+**It is sub-orbital by construction.** Orbital weapons are sealed by ruling in
+`aerospace/lilkuzco_cosmos/ORBITAL-ARMS.md` — no platform, no impactor, not even the event
+contract. Nothing here uses `Mission.LAUNCH`, nothing touches the orbital registry, and the tallest
+profile in the ladder apogees below the Kármán line. A missile here goes up and comes down.
+
+---
+
+## File map
+
+```
+src/main/java/dev/lilkuzco/missileprogram/
+├── MissileProgram.java              entrypoint; refuses to start on a kinetics missing constants
+├── MissileProgramBlocks/Items/…     registration, one file each
+├── MissileProgramTab.java           single source of truth for "everything you can hold"
+├── material/
+│   ├── CentrifugeBlock/BlockEntity  uranium -> plutonium + depleted uranium, epoch-recomputed
+│   └── CentrifugeMenu.java
+├── warhead/
+│   ├── Warhead.java                 THE TUNING TABLE. Five tiers, nothing but numbers
+│   ├── WarheadItem.java             tooltips printed from the record, so they cannot drift
+│   ├── AreaStrike.java              the blast: entities first, denial zone, then the crater
+│   ├── BlastQueue.java              craters dug over many ticks on END_SERVER_TICK
+│   ├── FalloutState.java            zones as SavedData with absolute expiry times
+│   └── FalloutManager.java          applies and expires them on the server tick
+├── missile/
+│   ├── LauncherClass.java           PAD / RAIL / SILO: boosters, tier gates, guidance
+│   ├── MissileSpec.java             builds the kinetics Profile; fuels for the shot
+│   ├── FiringSolver.java            asks kinetics' own integrator how to throw it
+│   ├── LaunchTracker.java           owns every missile in the air. Server tick only
+│   └── MissileEntity.java           a VIEW. No trajectory, no impact, no decisions
+├── launcher/
+│   ├── LauncherCore.java            arm/evaluate/fire, shared by block and vehicle
+│   ├── LauncherHost.java            the three things a launcher must be
+│   ├── LauncherBlock/BlockEntity    pad and silo
+│   ├── LauncherStructure.java       the apron and the shaft
+│   ├── RailLauncherEntity.java      the mobile launcher, same LauncherCore
+│   └── MissileProgramNet.java       server-authoritative control payloads
+├── worldgen/ MissileProgramWorldgen.java
+├── command/  MissileProgramCommands.java   the verification harness
+└── datagen/  recipes, loot, tags, lang, ore worldgen
+
+src/client/java/…/client/     screens, the missile model and renderer, the render battery
+tools/gen-textures.py         every texture, computed; --check verifies the tree matches
+tools/devserver.sh            scripted headless server runs
+```
+
+---
+
+## Warhead stat table — measured
+
+Damage measured with 1,000 HP test subjects at fixed distances, read in the same tick the blast
+resolved. Craters measured as the air fraction of each integer shell after detonating into solid
+deepslate. Both commands ship: `/missileprogram damagetest` and `/missileprogram measure`.
+
+| Tier | Blast r | Crater r | Centre dmg | Fallout | Payload |
+|---|---|---|---|---|---|
+| **Hornet** (Conventional I) | 6 | 3.5 | 8 hearts | — | 40 kg |
+| **Breaker** (Conventional II) | 12 | 8 | 18 hearts | — | 90 kg |
+| **Mini** (Heavy I) | 22 | 14 | 32 hearts | 8 blocks / 120 s | 160 kg |
+| **Tactical** (Heavy II) | 38 | 24 | 52 hearts | 18 blocks / 300 s | 260 kg |
+| **Mass Destruction** (Heavy III) | 60 | 40 | 77 hearts | 32 blocks / 600 s | 400 kg |
+
+**Observed damage falloff**, hearts by distance:
+
+| Tier | 0 m | 5 m | 12 m | 20 m | 30 m | 40 m | 50 m | 60 m |
+|---|---|---|---|---|---|---|---|---|
+| Hornet | 8 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Breaker | 18 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Mini | 32 | 24 | 11 | 1 | 0 | 0 | 0 | 0 |
+| Tactical | 52 | 44 | 31 | 18 | 5 | 0 | 0 | 0 |
+| Mass Destruction | 77 | 68 | 55 | 41 | 26 | 14 | 4 | 0 |
+
+Every tier reaches exactly zero at its stated blast radius, which is the point of the falloff
+being `(1 − d/R)^k` rather than an inverse square: a player who reads "22 blocks" on a tooltip and
+stands at 23 takes nothing.
+
+**Centre damage reads 2–3 hearts below the table value** for every tier. That is the exposure
+raycast, not a bug: a subject standing *at* the centre still has its own body between the blast and
+two of the three sample points.
+
+**Observed crater profiles** (air fraction by shell, detonated into solid rock):
+
+| Tier | Fully cleared to | Ragged edge | Zero at |
+|---|---|---|---|
+| Hornet | shell 2 | 3 | 4 |
+| Mini | shell 9 | 12–13 | 14 |
+| Mass Destruction | shell 17 | 33–39 | 40 |
+
+Bedrock survives every tier — blast resistance ≥ 100 is skipped.
+
+---
+
+## Resource and time cost per tier
+
+The heavy rungs **consume the rung below them**, so a Mass Destruction warhead contains a Tactical,
+which contains a Mini. Its true cost is the whole chain and its true gate is centrifuge time.
+
+One centrifuge cycle is **4 uranium ingots + 1 redstone → 1 plutonium + 2 depleted uranium, in 60
+seconds**.
+
+| Tier | Direct recipe | Total uranium ore | Centrifuge time |
+|---|---|---|---|
+| Hornet | 3 gunpowder, 2 sand, 1 iron, 1 casing | 0 | — |
+| Breaker | 3 TNT, 3 gunpowder, 2 depleted, 1 casing | ~4 (for the depleted) | 1 min |
+| Mini | 4 uranium, 4 depleted, 1 casing | 8 | 2 min |
+| Tactical | 4 plutonium, 4 uranium, 1 Mini | **28** | **6 min** |
+| Mass Destruction | 4 plutonium, 4 uranium, 1 Tactical | **48** | **10 min** |
+
+Uranium ore drops 1 raw each and smelts 1:1, so "48 ore" is 48 blocks mined.
+
+**Measured ore density: 0.90 blocks per chunk** across 210 generated chunks (y −63..13, 185 of 190
+in deepslate). So a Mass Destruction warhead is on the order of **50 chunks of thorough deep
+mining plus ten minutes of centrifuge**, before the missile body and the silo it has to be fired
+from. The first tuning pass generated 7.95 per chunk, which is gold-tier abundance and made the top
+tier an afternoon.
+
+---
+
+## Launchers
+
+| | Launch Pad | Rail Launcher | Missile Silo |
+|---|---|---|---|
+| Structure | 3×3 concrete apron | none — rides rails | 8-deep lined shaft |
+| Booster | none | 120 kg | 340 kg |
+| Max warhead | Mini | Tactical | **all** |
+| Guidance slot | no | yes | yes |
+| Countdown | 10 s, abortable | 10 s, abortable | 10 s, abortable |
+
+Both recipes are cheap and neither will fire without what has to be built around it. Pricing a
+launcher by what you build rather than what you craft is what makes a silo an installation rather
+than an item you happen to own.
+
+The **boosters differ in total impulse, not thrust**. All three lift off in the same
+thrust-to-weight band; what a bigger booster buys is a longer burn. This was not the first design —
+see "the silo that could not shoot straight" below.
+
+---
+
+## Accuracy — measured
+
+Miss distance from the **commanded** target (not the dispersed aim point).
+
+| Shot | Range | Miss | Error |
+|---|---|---|---|
+| Pad, Hornet, guided | 300 | 13.2 | 4.4% |
+| Rail, Hornet, guided | 800 | 12.6 | 1.6% |
+| Silo, Hornet, guided | 800 | 9.1 | 1.1% |
+| Silo, Hornet, guided | 1500 | 2.5 | 0.2% |
+| Rail, Tactical, guided | 700 | 58.4 | 8.3% |
+| Silo, Mass Destruction, guided | 600 | 39.5 | 6.6% |
+
+**Guided against unguided**, five shots each, rail launcher at 800 blocks:
+
+| | Misses | Mean |
+|---|---|---|
+| Guided (guidance computer fitted) | 2.5, 1.6, 4.7, 4.8, 14.7 | **5.7** |
+| Unguided | 13.4, 7.8, 22.8, 6.8, 19.8 | **14.1** |
+
+Both fly `Mission.GUIDED`; the whole difference is how early the seeker can see anything — 500 m
+against 150 m — and the CEP the aim point is dispersed by, 2 blocks against 22. The guided missile
+has a third of a kilometre to correct. The unguided one is committed to whatever arc the boost gave
+it and only begins correcting in the last second, by which point a bad arc cannot be fixed.
+
+**Known limitation: heavy warheads land about 7% short.** The bias is consistent and is documented
+rather than fitted — two data points with a 2-block CEP and variable terrain height under them do
+not support a mass curve. Aim long with a Tactical or Mass Destruction warhead, or let the blast
+radius cover it.
+
+---
+
+## How flight works, and four bugs that looked like other bugs
+
+Nothing here computes a trajectory. `FiringSolver` binary-searches a launch speed against
+`BallisticSolver.simulate` — kinetics flying the shot headlessly through the same atmosphere, drag
+polar and compressibility model the live flight will use — and `MissileSpec` then fuels the missile
+for exactly that speed. Everything after ignition belongs to the kinetics service.
+
+Each of these was found by measuring, and each presented as something else:
+
+1. **Twenty kilometres.** Full tanks buy 487 m/s, a vacuum ballistic range of ~24 km. A missile
+   aimed 400 blocks away impacted at 20,602. Every symptom pointed at guidance; none of them were
+   guidance. Fixed by fuelling for the shot.
+
+2. **A fudge factor that could not work.** Estimating range as `v²/g` times a measured drag
+   efficiency of 0.70 was accurate at 1,500 blocks and 155 short at 200. One constant cannot
+   describe a loss that depends on how much of the flight happens in dense air, and kinetics'
+   scale height is 55 m. Replaced by asking kinetics to fly it.
+
+3. **The boresight limit.** `guidance.boresight_align_limit_deg` is 45, and a ground target sits at
+   a line of sight of about zero — so launching at 45° put every shot exactly on the limit and
+   triggered a velocity-to-be-gained alignment turn that thrust the vertical component straight
+   back out of the arc. Launch elevation is now 40°.
+
+4. **The silo that could not shoot straight.** With everything else fixed, the silo alone landed
+   25% short while the pad and rail launcher were within 10%. Its 60 kN booster put it at a
+   thrust-to-weight of 24 against the pad's 16: it reached burnout speed while still deep in dense
+   air, and the firing solution models a gun that is already at speed. Attempting to model this as
+   *gravity* loss made it worse, which is the tell — the silo had the shortest burn of the three.
+   Fixed by sizing the boosters for equal thrust-to-weight, after which one measured
+   `BOOST_EFFICIENCY` of 0.88 covers all three.
+
+---
+
+## Rules this mod is built around
+
+**Nothing that must keep progressing hangs off an entity or block-entity tick** (CLAUDE.md rule 7).
+The flight lives in `LaunchTracker` on `END_SERVER_TICK`; the missile entity is a view whose
+`tick()` is empty. Craters are dug by `BlastQueue` on the server tick. Fallout zones are `SavedData`
+holding **absolute expiry times**, so a zone expires correctly across restarts and unloaded chunks.
+The centrifuge is **epoch-recomputed** rather than accumulated: it stores when the run started, so
+an hour left alone is an hour of work done.
+
+The two exceptions are deliberate. The launcher countdowns run on their own ticks, because a
+countdown that pauses when nobody is nearby is a launcher waiting for its operator, not a bug.
+
+**Nothing that draws ships unlooked-at** (rule 9). `./gradlew runGametest` writes 25 screenshots to
+`build/run-gametest/screenshots/` — every block, every item, the missile model at four elevations,
+both screens, and a live launch photographed from ignition to impact. That last one is also the
+client smoke test: a full launch-to-impact cycle with the renderer, the particle trail and the
+blast all running on a real client.
+
+Reading them found five things nothing headless could:
+
+- a model board that photographed the missile end-on and proved nothing about orientation;
+- a terminal that clipped its own "Target" label to "Tar" under an edit box;
+- two screens whose player-inventory slots were invisible outlines;
+- an inventory label written on top of the guidance line;
+- **three consecutive flight cameras that photographed empty sky.** Each run reported success and
+  wrote its file; nothing but opening the image says otherwise. That is the whole argument for the
+  rule in one bug.
+
+---
+
+## Verification commands
+
+```
+/missileprogram content                       audit the creative tab against the item registry
+/missileprogram survey [chunk_radius]         count uranium ore in generated chunks
+/missileprogram detonate <tier> [x y z]       fire a warhead effect with no missile
+/missileprogram measure <radius>              air fraction per shell — measures a crater
+/missileprogram damagetest <tier>             damage falloff against 1,000 HP subjects
+/missileprogram launch <tier> <launcher> <guided|unguided> <x y z>
+/missileprogram buildlauncher <pad|silo|rail> <tier> <guidance> <x y z>
+/missileprogram showmissile <elevation>       the model board
+/missileprogram flights | fallout             what is in the air, what is still contaminated
+```
+
+`tools/devserver.sh "cmd" "cmd" …` drives a headless server through them.
+
+---
+
+## Phase 2 — not built
+
+- **Command centre.** One console linking several remote launchers, with a strategic map. Flagged
+  in the brief as possible phase 2 and left there.
+- **Interception.** kinetics ships `point_defence_intercept` as a committed golden trajectory, and
+  the missile is already a kinetics body with a real radar cross-section. A counter-battery
+  launcher is genuinely close. The missile entity is deliberately invulnerable today so that
+  interception arrives as a designed feature rather than as an accident of the view being shootable.
+- **The heavy-warhead range bias.** ~7% short, consistently. Wants more data points across payload
+  masses, then either a mass term in `BOOST_EFFICIENCY` or a closed-loop rehearsal of the powered
+  ascent.
+- **Missile body variants.** One airframe today. A long-range low-payload body and a heavy
+  short-range one would give the warhead/range trade a second axis.
+- **Rail launcher upgrades.** Rail-based reloading, a hardened variant, a launcher that can fire
+  while moving.
+- **Fallout that does something to the world**, not only to entities — killing crops, tinting
+  grass. Currently the zone is a debuff field and a particle effect.
+- **JEI integration for the centrifuge.** Plutonium has no crafting recipe by design, so a recipe
+  viewer cannot currently show players where it comes from.

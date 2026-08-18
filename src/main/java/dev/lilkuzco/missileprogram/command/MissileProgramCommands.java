@@ -99,6 +99,10 @@ public final class MissileProgramCommands {
                 .then(Commands.literal("flights")
                         .executes(MissileProgramCommands::flights))
 
+                .then(Commands.literal("damagetest")
+                        .then(Commands.argument("tier", StringArgumentType.word())
+                                .executes(MissileProgramCommands::damageTest)))
+
                 .then(Commands.literal("fallout")
                         .executes(MissileProgramCommands::fallout))
 
@@ -428,6 +432,89 @@ public final class MissileProgramCommands {
                     "  fallout r=%.0f for %ds", warhead.denialRadius(),
                     warhead.denialSeconds())), false);
         }
+        return 1;
+    }
+
+    /**
+     * Measure the damage falloff by putting something in the way and hurting it.
+     *
+     * <p>Test subjects get a 1,000 HP maximum, which is the trick that makes this a measurement
+     * rather than a body count: at vanilla's 20 HP every subject inside the blast simply dies and
+     * the only thing learned is "more than 20". With headroom, the health left afterwards IS the
+     * damage curve.
+     *
+     * <p>Damage is applied synchronously inside {@link AreaStrike#resolve}, so the reading is
+     * taken in the same tick and cannot drift.
+     */
+    private static int damageTest(CommandContext<CommandSourceStack> context) {
+        String name = StringArgumentType.getString(context, "tier");
+        Warhead warhead = tierByName(name);
+        if (warhead == null) {
+            context.getSource().sendFailure(Component.literal("unknown warhead '" + name + "'"));
+            return 0;
+        }
+
+        ServerLevel level = context.getSource().getLevel();
+        net.minecraft.world.phys.Vec3 centre = context.getSource().getPosition();
+
+        int[] distances = {0, 2, 5, 8, 12, 16, 20, 25, 30, 40, 50, 60, 70};
+        List<net.minecraft.world.entity.LivingEntity> subjects = new ArrayList<>();
+
+        // Resolved from the registry rather than a static constant: 26.2's EntityType has none,
+        // and ENTITY_TYPE is a DEFAULTED registry, so an unresolved key silently becomes a pig.
+        var zombieType = BuiltInRegistries.ENTITY_TYPE.getOptional(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "zombie"))
+                .orElse(null);
+        if (zombieType == null) {
+            context.getSource().sendFailure(Component.literal("no zombie entity type"));
+            return 0;
+        }
+
+        for (int distance : distances) {
+            if (!(zombieType.create(level,
+                    net.minecraft.world.entity.EntitySpawnReason.COMMAND)
+                            instanceof net.minecraft.world.entity.LivingEntity zombie)) {
+                continue;
+            }
+            zombie.snapTo(centre.x + distance, centre.y, centre.z, 0.0F, 0.0F);
+            var attribute = zombie.getAttribute(net.minecraft.world.entity.ai.attributes
+                    .Attributes.MAX_HEALTH);
+            if (attribute != null) attribute.setBaseValue(1000.0);
+            zombie.setHealth(1000.0F);
+            // No armour, no AI wandering off between spawn and blast.
+            if (zombie instanceof net.minecraft.world.entity.Mob mob) {
+                mob.setNoAi(true);
+                mob.setPersistenceRequired();
+            }
+            level.addFreshEntity(zombie);
+            subjects.add(zombie);
+        }
+
+        AreaStrike.resolve(level, centre, warhead);
+
+        context.getSource().sendSuccess(() -> Component.literal(
+                "damage falloff for " + warhead.id() + " (stated blast r="
+                + (int) warhead.blastRadius() + ", centre "
+                + (int) (warhead.maxDamage() / 2) + " hearts):"), false);
+
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < subjects.size(); i++) {
+            var zombie = subjects.get(i);
+            double taken = 1000.0 - zombie.getHealth();
+            line.append(distances[i]).append('m').append(':')
+                .append(String.format("%.0f", taken / 2.0)).append("h  ");
+            if (i % 5 == 4) {
+                final String text = line.toString();
+                context.getSource().sendSuccess(() -> Component.literal("  " + text), false);
+                line.setLength(0);
+            }
+        }
+        if (line.length() > 0) {
+            final String text = line.toString();
+            context.getSource().sendSuccess(() -> Component.literal("  " + text), false);
+        }
+
+        subjects.forEach(net.minecraft.world.entity.Entity::discard);
         return 1;
     }
 
