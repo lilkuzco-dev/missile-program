@@ -212,6 +212,18 @@ public final class MissileProgramRecipeProvider extends FabricRecipeProvider {
                         .unlockedBy("has_depleted", has(MissileProgramItems.DEPLETED_URANIUM))
                         .save(output);
 
+
+                // The mobile launcher. A minecart, a launch rail, and the electronics to aim it.
+                shaped(RecipeCategory.MISC, MissileProgramItems.RAIL_LAUNCHER)
+                        .define('M', Items.MINECART)
+                        .define('R', MissileProgramBlocks.REINFORCED_CONCRETE)
+                        .define('I', Items.IRON_INGOT)
+                        .define('D', Items.REDSTONE)
+                        .pattern("IDI")
+                        .pattern("IRI")
+                        .pattern(" M ")
+                        .unlockedBy("has_minecart", has(Items.MINECART))
+                        .save(output);
             }
 
             private net.minecraft.world.item.Item warhead(Warhead tier) {

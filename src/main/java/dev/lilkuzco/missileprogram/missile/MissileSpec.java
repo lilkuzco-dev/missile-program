@@ -168,6 +168,22 @@ public final class MissileSpec {
         return assemble("probe", warhead, launcher, false, fraction, k).idealDeltaVVacuum(frame);
     }
 
+    /**
+     * Total powered flight time for a given fuel load, from kinetics' own stage burn times.
+     *
+     * <p>This is what a gravity-loss estimate needs, and it is the term that makes the estimate
+     * generalise: a heavy warhead on the same motor burns for the same time but climbs more
+     * slowly, and a big booster under a light warhead burns for a very short one.
+     */
+    public static double burnSeconds(Profile profile, Constants k) {
+        EngineFrame frame = EngineFrame.of(k);
+        double total = 0.0;
+        for (Stage stage : profile.stages()) {
+            total += stage.burnTime(frame);
+        }
+        return total;
+    }
+
     /** The delta-v a full load buys, which is what sets this launcher's maximum range. */
     public static double maxDeltaV(Warhead warhead, LauncherClass launcher, Constants k) {
         return deltaVAt(1.0, warhead, launcher, k, EngineFrame.of(k));

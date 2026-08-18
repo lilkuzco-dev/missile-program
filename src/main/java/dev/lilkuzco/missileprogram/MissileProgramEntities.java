@@ -26,6 +26,15 @@ public final class MissileProgramEntities {
                     .updateInterval(1)
                     .fireImmune());
 
+    /** The mobile launcher. A container minecart that happens to fire ballistic missiles. */
+    public static final EntityType<dev.lilkuzco.missileprogram.launcher.RailLauncherEntity>
+            RAIL_LAUNCHER = register("rail_launcher",
+                    EntityType.Builder.<dev.lilkuzco.missileprogram.launcher.RailLauncherEntity>of(
+                                    dev.lilkuzco.missileprogram.launcher.RailLauncherEntity::new,
+                                    MobCategory.MISC)
+                            .sized(0.98F, 0.9F)
+                            .clientTrackingRange(8));
+
     static void register() {
         // Class-load only.
     }

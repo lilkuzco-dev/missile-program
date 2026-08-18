@@ -47,11 +47,37 @@ public final class FiringSolver {
      */
     public static final double ELEVATION_DEG = 40.0;
 
-    /** What the powered climb costs before the arc starts paying. Measured at ~7 m/s. */
-    private static final double GRAVITY_LOSS = 8.0;
+    /**
+     * Gravity loss is computed, not guessed.
+     *
+     * <p>A rocket is not a gun: it takes real time to reach its burnout speed, and for every
+     * second of that, gravity removes {@code g·sin(elevation)} from the component that matters.
+     * The estimate is therefore {@code g · burnTime · sin(elev)}, with burn time taken from
+     * kinetics' own stage figures.
+     *
+     * <p><b>The empirical per-launcher factor this replaced could not have worked.</b> It was
+     * calibrated on a light Hornet and was accurate for one — and a Tactical warhead, 260 kg
+     * against 40, landed 63 blocks short of a 700-block shot from the same rail launcher. Burn
+     * time depends on the fuel load, the fuel load depends on the delta-v, and the delta-v depends
+     * on the loss, so the three are solved together below rather than papered over with a
+     * constant that only describes one point in that space.
+     */
+    private static final double GRAVITY_LOSS_FLOOR = 2.0;
 
     /** The speed a body needs before a ballistic arc is meaningful at all. */
     private static final double MIN_SPEED = 12.0;
+
+    /**
+     * How much of the solved range a real rocket actually makes good. Measured.
+     *
+     * <p>{@link BallisticSolver#simulate} models a gun: full speed at the origin, then coast. A
+     * rocket spends its boost accelerating through the densest air there is, and loses range doing
+     * it. One factor covers it now that the three boosters sit in the same thrust-to-weight band —
+     * before that the silo needed its own number and the whole thing was a per-launcher table.
+     *
+     * <p>Solve for a longer shot than asked for, by this much, and the real one lands on target.
+     */
+    private static final double BOOST_EFFICIENCY = 0.88;
 
     /**
      * Speed the missile leaves the rail with, before the motor does anything.
@@ -99,8 +125,9 @@ public final class FiringSolver {
 
         Vec3 delta = target.sub(origin);
         Vec3 heading = new Vec3(delta.x(), 0.0, delta.z());
-        double wanted = heading.length();
-        if (wanted < 1.0) {
+        double asked = heading.length();
+        double wanted = asked / BOOST_EFFICIENCY;
+        if (asked < 1.0) {
             return new Solution(false, 0, 0, 0, 0, 0, 0,
                     "the aim point is directly overhead; pick somewhere to shoot at");
         }
@@ -108,12 +135,12 @@ public final class FiringSolver {
 
         // The fastest this combination can ever be thrown, from what a full load buys.
         double maxSpeed = Math.max(MIN_SPEED,
-                MissileSpec.maxDeltaV(warhead, launcher, k) - GRAVITY_LOSS);
+                MissileSpec.maxDeltaV(warhead, launcher, k) - GRAVITY_LOSS_FLOOR);
 
         BallisticSolver.Shot longest = solver.simulate(probe, env, origin, maxSpeed,
                 heading, ELEVATION_DEG, target.y(), Vec3.ZERO);
         if (longest.range() < wanted) {
-            return Solution.outOfRange(wanted, longest.range());
+            return Solution.outOfRange(asked, longest.range() * BOOST_EFFICIENCY);
         }
 
         // Binary search the launch speed. Range rises monotonically with speed at a fixed
@@ -133,12 +160,24 @@ public final class FiringSolver {
             }
         }
 
-        // Correct for how this launcher's thrust-to-weight bends the boost; see
-        // LauncherClass.speedCorrection.
-        double launchSpeed = high * launcher.speedCorrection();
+        double launchSpeed = high;
+
+        // Solve delta-v and gravity loss together. Loading fuel lengthens the burn, a longer burn
+        // costs more to gravity, and covering that costs more fuel; three passes is comfortably
+        // enough for it to settle at these magnitudes.
+        double sinElev = Math.sin(Math.toRadians(ELEVATION_DEG));
+        double g = k.d("gravity.g0");
+        double requiredDeltaV = Math.max(0.0, launchSpeed - RAIL_SPEED) + GRAVITY_LOSS_FLOOR;
+        for (int pass = 0; pass < 3; pass++) {
+            Profile candidate = MissileSpec.build("solve", warhead, launcher, false,
+                    requiredDeltaV, k);
+            double loss = g * MissileSpec.burnSeconds(candidate, k) * sinElev;
+            requiredDeltaV = Math.max(0.0, launchSpeed - RAIL_SPEED)
+                    + Math.max(GRAVITY_LOSS_FLOOR, loss);
+        }
 
         return new Solution(true, launchSpeed, ELEVATION_DEG, best.range(), best.apexAltitude(),
-                best.timeOfFlight(), Math.max(0.0, launchSpeed - RAIL_SPEED) + GRAVITY_LOSS,
+                best.timeOfFlight(), requiredDeltaV,
                 String.format("%.0f m/s at %.0f deg, apex %.0f m, %.1f s to impact",
                         launchSpeed, ELEVATION_DEG, best.apexAltitude(), best.timeOfFlight()));
     }

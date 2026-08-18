@@ -19,7 +19,7 @@ import dev.lilkuzco.missileprogram.warhead.Warhead;
 public enum LauncherClass {
 
     /** Above-ground, cheap, quick to build. Conventional and the smallest heavy rung. */
-    PAD("launch_pad", null, false, 1.00),
+    PAD("launch_pad", null, false),
 
     /**
      * The rail launcher. A booster it can carry, and the flexibility of being able to leave.
@@ -28,11 +28,10 @@ public enum LauncherClass {
      * with no counterplay, and the trade this launcher is meant to offer is reach for position,
      * not reach for everything.
      */
-    RAIL("rail_launcher", new Booster("rail_booster", 120.0, 30.0, 30_000.0, 230.0, 250.0),
-            false, 1.02),
+    RAIL("rail_launcher", new Booster("rail_booster", 120.0, 30.0, 26_000.0, 230.0, 250.0), false),
 
     /** The silo. The whole ladder, the biggest booster, and the only guidance upgrade slot. */
-    SILO("silo", new Booster("silo_booster", 340.0, 70.0, 60_000.0, 230.0, 255.0), true, 1.105);
+    SILO("silo", new Booster("silo_booster", 340.0, 70.0, 34_000.0, 230.0, 255.0), true);
 
     /** For the block codec: launcher blocks differ only by which of these they are. */
     public static final com.mojang.serialization.Codec<LauncherClass> CODEC =
@@ -40,44 +39,44 @@ public enum LauncherClass {
                     name -> valueOf(name.toUpperCase(java.util.Locale.ROOT)),
                     value -> value.name().toLowerCase(java.util.Locale.ROOT));
 
-    /** A first stage bolted under the standard airframe. Sheds at burnout like any stage. */
+    /**
+     * A first stage bolted under the standard airframe. Sheds at burnout like any stage.
+     *
+     * <p><b>The three boosters differ in total impulse, not in punch.</b> Thrust is sized so every
+     * launcher lifts off at a comparable thrust-to-weight; what a bigger booster buys is a longer
+     * burn, which is the right thing for range to be made of. The silo originally ran 60 kN, which
+     * put it at a thrust-to-weight of 24 against the pad's 16 — it reached burnout speed while
+     * still deep in dense air and lost far more to drag than the firing solution assumed, and it
+     * alone landed 25% short while the pad and rail launcher were within 10%.
+     */
     public record Booster(String engineName, double fuelMass, double dryMass,
                           double thrustVacuum, double ispSeaLevel, double ispVacuum) {}
 
     private final String id;
     private final Booster booster;
     private final boolean acceptsTopTier;
-    private final double speedCorrection;
 
-    LauncherClass(String id, Booster booster, boolean acceptsTopTier, double speedCorrection) {
+    LauncherClass(String id, Booster booster, boolean acceptsTopTier) {
         this.id = id;
         this.booster = booster;
         this.acceptsTopTier = acceptsTopTier;
-        this.speedCorrection = speedCorrection;
     }
 
     public String id() { return id; }
 
     public Booster booster() { return booster; }
 
+
     /**
-     * Empirical multiplier on the solved launch speed. Measured, and labelled as measured.
+     * Whether a guidance computer does anything here.
      *
-     * <p>{@link dev.lilkuzco.missileprogram.missile.FiringSolver} solves the arc as a gun shot:
-     * full speed at the origin, then coast. A rocket instead accelerates over a real interval, and
-     * gravity bends the velocity vector toward the horizontal for as long as that takes. How much
-     * it bends depends on thrust-to-weight — so a launcher with a big booster burns out steeper
-     * than the solver assumed and falls short, and one with a small booster does not.
-     *
-     * <p>The effect is invisible in the burnout numbers, which is what made it awkward to find:
-     * a silo and a rail launcher firing at the same 800 blocks both burned out at 79 m/s and 35 m
-     * altitude, and landed 123 blocks apart. Only the flight-path angle differed.
-     *
-     * <p>Measured across the band: the silo lands at 0.82 and 0.81 of the range asked for, which
-     * is a speed factor of 1.105 (range goes as v²); the rail launcher at 0.97, and the bare pad
-     * at 1.00. Re-measure these if the boosters are ever re-sized.
+     * <p>The bare pad cannot take one, which is what keeps it an early-game area weapon. Both the
+     * silo and the rail launcher can, so the three-way trade is real: cheap and blind, mobile and
+     * precise but capped, or fixed and precise and unlimited.
      */
-    public double speedCorrection() { return speedCorrection; }
+    public boolean acceptsGuidance() {
+        return this != PAD;
+    }
 
     /** Whether this launcher will accept a given warhead at all. */
     public boolean accepts(Warhead warhead) {

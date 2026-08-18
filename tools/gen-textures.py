@@ -392,6 +392,18 @@ def build(target):
     item('missile_body', 16, 16,
          warhead_item(16, 16, STEEL, shade(STEEL, -34), False, 0x51A95))
 
+    # The rail launcher item: a cart body with a missile lying on it.
+    rail = metal_block(16, 16, shade(STEEL, -24), 0x51A97)
+    for y in range(3, 6):
+        for x in range(2, 14):
+            rail[y * 16 + x] = shade(WH_HEAVY_BODY, 12 - (x % 3) * 5)
+    for x in (12, 13):
+        rail[4 * 16 + x] = HAZARD
+    for y in range(12, 15):
+        for x in (3, 12):
+            rail[y * 16 + x] = (44, 44, 48, 255)
+    item('rail_launcher', 16, 16, rail)
+
     # The entity sheet. 64x64, not 16x16 — see missile_sheet's docstring.
     write_png(os.path.join(target, 'entity', 'missile.png'), 64, 64,
               missile_sheet(64, 64, WH_HEAVY_BODY, HAZARD, 0x51A96))

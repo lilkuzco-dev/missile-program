@@ -52,6 +52,9 @@ public final class MissileProgramLangProvider extends FabricLanguageProvider {
         builder.add(MissileProgramBlocks.REINFORCED_CONCRETE, "Reinforced Concrete");
         builder.add(MissileProgramBlocks.LAUNCH_PAD, "Launch Pad");
         builder.add(MissileProgramBlocks.MISSILE_SILO, "Missile Silo");
+        builder.add(MissileProgramItems.RAIL_LAUNCHER, "Rail Launcher");
+        builder.add("entity.missile_program.rail_launcher", "Rail Launcher");
+        builder.add("entity.missile_program.missile", "Missile");
 
         builder.add("container.missile_program.launch_pad", "Launch Pad");
         builder.add("container.missile_program.silo", "Missile Silo");

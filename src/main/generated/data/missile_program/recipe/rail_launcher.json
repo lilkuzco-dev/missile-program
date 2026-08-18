@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "M": "minecraft:minecart",
+    "R": "missile_program:reinforced_concrete"
+  },
+  "pattern": [
+    "IDI",
+    "IRI",
+    " M "
+  ],
+  "result": {
+    "id": "missile_program:rail_launcher"
+  }
+}

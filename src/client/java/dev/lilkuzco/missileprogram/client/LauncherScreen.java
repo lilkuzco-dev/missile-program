@@ -101,18 +101,26 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
         Integer ty = parse(targetY);
         Integer tz = parse(targetZ);
         if (tx == null || ty == null || tz == null) return;
-        ClientPlayNetworking.send(new MissileProgramNet.SetTargetC2S(
-                menuPos(), new BlockPos(tx, ty, tz)));
+        BlockPos aim = new BlockPos(tx, ty, tz);
+        int cart = railLauncherId();
+        ClientPlayNetworking.send(cart >= 0
+                ? MissileProgramNet.SetTargetC2S.ofEntity(cart, aim)
+                : MissileProgramNet.SetTargetC2S.ofBlock(menuPos(), aim));
     }
 
     private void onArm() {
+        int cart = railLauncherId();
         if (menu.state() == LauncherBlockEntity.STATE_COUNTDOWN) {
-            ClientPlayNetworking.send(new MissileProgramNet.ArmC2S(menuPos(), false));
+            ClientPlayNetworking.send(cart >= 0
+                    ? MissileProgramNet.ArmC2S.ofEntity(cart, false)
+                    : MissileProgramNet.ArmC2S.ofBlock(menuPos(), false));
             confirmTicks = 0;
             return;
         }
         if (confirmTicks > 0) {
-            ClientPlayNetworking.send(new MissileProgramNet.ArmC2S(menuPos(), true));
+            ClientPlayNetworking.send(cart >= 0
+                    ? MissileProgramNet.ArmC2S.ofEntity(cart, true)
+                    : MissileProgramNet.ArmC2S.ofBlock(menuPos(), true));
             confirmTicks = 0;
             return;
         }
@@ -133,6 +141,25 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
             return hit.getBlockPos();
         }
         return launcherPos;
+    }
+
+    /** The rail launcher this screen belongs to, or -1 if it is a block launcher. */
+    private int railLauncherId() {
+        if (minecraft == null || minecraft.level == null) return -1;
+        var hit = minecraft.hitResult;
+        if (hit instanceof net.minecraft.world.phys.EntityHitResult entityHit
+                && entityHit.getEntity()
+                        instanceof dev.lilkuzco.missileprogram.launcher.RailLauncherEntity cart) {
+            return cart.getId();
+        }
+        // The cart the player is standing closest to, within reach: after opening the screen the
+        // crosshair is no longer on the entity, so a hit-result lookup alone finds nothing.
+        var player = minecraft.player;
+        if (player == null) return -1;
+        var nearby = minecraft.level.getEntitiesOfClass(
+                dev.lilkuzco.missileprogram.launcher.RailLauncherEntity.class,
+                player.getBoundingBox().inflate(6.0));
+        return nearby.isEmpty() ? -1 : nearby.getFirst().getId();
     }
 
     private static Integer parse(EditBox box) {

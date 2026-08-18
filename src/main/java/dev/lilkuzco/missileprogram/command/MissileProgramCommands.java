@@ -211,10 +211,42 @@ public final class MissileProgramCommands {
             return 0;
         }
         boolean silo = kind.equalsIgnoreCase("silo");
+        boolean rail = kind.equalsIgnoreCase("rail");
 
         ServerLevel level = context.getSource().getLevel();
         BlockPos base = BlockPos.containing(context.getSource().getPosition());
         BlockPos pad = new BlockPos(base.getX(), base.getY(), base.getZ());
+
+        if (rail) {
+            level.setBlockAndUpdate(pad.below(),
+                    net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pad,
+                    net.minecraft.world.level.block.Blocks.RAIL.defaultBlockState());
+            var cart = new dev.lilkuzco.missileprogram.launcher.RailLauncherEntity(level,
+                    pad.getX() + 0.5, pad.getY() + 0.1, pad.getZ() + 0.5);
+            cart.setItem(dev.lilkuzco.missileprogram.launcher.LauncherCore.SLOT_BODY,
+                    new ItemStack(MissileProgramItems.MISSILE_BODY));
+            cart.setItem(dev.lilkuzco.missileprogram.launcher.LauncherCore.SLOT_WARHEAD,
+                    new ItemStack(MissileProgramItems.itemFor(warhead)));
+            if (guided) {
+                cart.setItem(dev.lilkuzco.missileprogram.launcher.LauncherCore.SLOT_GUIDANCE,
+                        new ItemStack(MissileProgramItems.GUIDANCE_COMPUTER));
+            }
+            cart.setTarget(BlockPos.containing(target));
+            level.addFreshEntity(cart);
+
+            String railWhy = cart.arm();
+            if (railWhy != null) {
+                context.getSource().sendFailure(Component.literal("arm refused: " + railWhy));
+                return 0;
+            }
+            context.getSource().sendSuccess(() -> Component.literal(String.format(
+                    "rail launcher on track at %s, %s %s armed at %.0f %.0f %.0f - T-%d s",
+                    pad.toShortString(), guided ? "guided" : "unguided", warhead.id(),
+                    target.x, target.y, target.z,
+                    LauncherBlockEntity.COUNTDOWN_TICKS / 20)), false);
+            return 1;
+        }
 
         var concrete = MissileProgramBlocks.REINFORCED_CONCRETE.defaultBlockState();
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();

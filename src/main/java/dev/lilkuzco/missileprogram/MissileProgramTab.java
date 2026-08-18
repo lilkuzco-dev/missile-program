@@ -53,7 +53,8 @@ public final class MissileProgramTab {
                 MissileProgramItems.GUIDANCE_COMPUTER,
                 MissileProgramBlocks.REINFORCED_CONCRETE.asItem(),
                 MissileProgramBlocks.LAUNCH_PAD.asItem(),
-                MissileProgramBlocks.MISSILE_SILO.asItem());
+                MissileProgramBlocks.MISSILE_SILO.asItem(),
+                MissileProgramItems.RAIL_LAUNCHER);
     }
 
     public static void register() {

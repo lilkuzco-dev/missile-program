@@ -106,6 +106,11 @@ public final class MissileProgramItems {
         return WARHEADS.get(warhead);
     }
 
+    /** The mobile launcher, as an item. Placed on a rail; it is a vehicle from then on. */
+    public static final Item RAIL_LAUNCHER = register("rail_launcher",
+            properties -> new dev.lilkuzco.missileprogram.launcher.RailLauncherItem(
+                    properties.stacksTo(1)));
+
     static void register() {
         // Class-load only; the constants above have already registered themselves.
     }

@@ -38,12 +38,12 @@ import net.minecraft.server.level.ServerLevel;
  * a launcher waiting for someone to be there. The moment the missile leaves, ownership passes to
  * {@link LaunchTracker} and the server tick, because from then on nobody may be nearby at all.
  */
-public class LauncherBlockEntity extends BaseContainerBlockEntity {
+public class LauncherBlockEntity extends BaseContainerBlockEntity implements LauncherHost {
 
-    public static final int SLOT_BODY = 0;
-    public static final int SLOT_WARHEAD = 1;
-    public static final int SLOT_GUIDANCE = 2;
-    private static final int CONTAINER_SIZE = 3;
+    public static final int SLOT_BODY = LauncherCore.SLOT_BODY;
+    public static final int SLOT_WARHEAD = LauncherCore.SLOT_WARHEAD;
+    public static final int SLOT_GUIDANCE = LauncherCore.SLOT_GUIDANCE;
+    private static final int CONTAINER_SIZE = LauncherCore.SLOT_COUNT;
 
     /** Long enough to be an event and to run away from; short enough not to be a punishment. */
     public static final int COUNTDOWN_TICKS = 200;
@@ -176,17 +176,39 @@ public class LauncherBlockEntity extends BaseContainerBlockEntity {
     public String detail() { return detail; }
 
     public boolean hasGuidance() {
-        return items.get(SLOT_GUIDANCE).is(MissileProgramItems.GUIDANCE_COMPUTER)
-                && launcherClass() == LauncherClass.SILO;
+        return LauncherCore.guided(this);
     }
 
     public Warhead loadedWarhead() {
-        return MissileProgramItems.warheadOf(items.get(SLOT_WARHEAD));
+        return LauncherCore.warhead(this);
     }
 
     public boolean hasBody() {
-        return items.get(SLOT_BODY).is(MissileProgramItems.MISSILE_BODY);
+        return LauncherCore.hasBody(this);
     }
+
+    // ---- LauncherHost -----------------------------------------------------
+
+    @Override
+    public Level hostLevel() { return level; }
+
+    @Override
+    public net.minecraft.world.phys.Vec3 muzzle() {
+        BlockPos m = LauncherStructure.muzzle(worldPosition);
+        return new net.minecraft.world.phys.Vec3(m.getX() + 0.5, m.getY(), m.getZ() + 0.5);
+    }
+
+    @Override
+    public BlockPos structurePos() { return worldPosition; }
+
+    @Override
+    public ItemStack slot(int index) { return items.get(index); }
+
+    @Override
+    public void consume(int index, int count) { items.get(index).shrink(count); }
+
+    @Override
+    public BlockPos aimPoint() { return target; }
 
     public boolean counting() { return countdown >= 0; }
 
@@ -216,38 +238,27 @@ public class LauncherBlockEntity extends BaseContainerBlockEntity {
     }
 
     /**
-     * Everything that has to be true before this launcher will fire.
+     * Everything that has to be true before this launcher will fire, as a state code.
      *
-     * <p>Returns the reason it will not, so the terminal can print something a player can act on
-     * rather than a disabled button.
+     * <p>The decision itself lives in {@link LauncherCore}, shared with the rail launcher. This
+     * only translates the reason into something the terminal can colour.
      */
     private String evaluate(Level level) {
-        if (!hasBody()) {
-            state = STATE_NO_MISSILE;
-            return "no missile body loaded";
+        String why = LauncherCore.evaluate(this);
+        if (why == null) {
+            state = STATE_READY;
+            return null;
         }
-        Warhead warhead = loadedWarhead();
-        if (warhead == null) {
+        if (why.contains("body") || why.contains("warhead socketed")) {
             state = STATE_NO_MISSILE;
-            return "no warhead socketed";
-        }
-        LauncherClass launcher = launcherClass();
-        String refusal = launcher.refusalFor(warhead);
-        if (refusal != null) {
+        } else if (why.contains("silo") || why.contains("rail launcher")) {
             state = STATE_TIER_REFUSED;
-            return refusal;
-        }
-        if (target == null) {
+        } else if (why.contains("target")) {
             state = STATE_NO_TARGET;
-            return "no target set";
-        }
-        String structure = LauncherStructure.check(level, worldPosition, launcher);
-        if (structure != null) {
+        } else {
             state = STATE_BAD_STRUCTURE;
-            return structure;
         }
-        state = STATE_READY;
-        return null;
+        return why;
     }
 
     /** Refresh the readout without arming. */
@@ -296,50 +307,16 @@ public class LauncherBlockEntity extends BaseContainerBlockEntity {
     }
 
     private void fire(ServerLevel level, BlockPos pos) {
-        String why = evaluate(level);
+        String why = LauncherCore.fire(this, level);
         if (why != null) {
-            MissileProgram.LOG.info("launch aborted at T-0: {}", why);
-            detail = "aborted: " + why;
-            setChanged();
-            return;
-        }
-
-        Warhead warhead = loadedWarhead();
-        BlockPos muzzle = LauncherStructure.muzzle(pos);
-        BlockPos aim = target;
-
-        LaunchTracker.Result result = LaunchTracker.launch(level,
-                new dev.lilkuzco.kinetics.math.Vec3(muzzle.getX() + 0.5, muzzle.getY(),
-                        muzzle.getZ() + 0.5),
-                new dev.lilkuzco.kinetics.math.Vec3(aim.getX() + 0.5, aim.getY(),
-                        aim.getZ() + 0.5),
-                warhead, launcherClass(), hasGuidance());
-
-        if (!result.launched()) {
             state = STATE_OUT_OF_RANGE;
-            detail = result.detail();
-            MissileProgram.LOG.info("launch refused: {}", result.detail());
+            detail = why;
             setChanged();
             return;
         }
-
-        // Consume the missile. The guidance computer survives: it is the launcher's fit, not the
-        // round's, which is what makes it worth building for a silo you intend to keep using.
-        items.get(SLOT_BODY).shrink(1);
-        items.get(SLOT_WARHEAD).shrink(1);
-
         detail = "away";
         state = STATE_IDLE;
         setChanged();
-
-        level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 3.0F, 1.6F);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
-                pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
-                150, 0.6, 0.3, 0.6, 0.08);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
-                pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
-                60, 0.4, 0.2, 0.4, 0.12);
     }
 
     private static void setLit(ServerLevel level, BlockPos pos, BlockState state, boolean lit) {
