@@ -239,7 +239,9 @@ countdown that pauses when nobody is nearby is a launcher waiting for its operat
 `build/run-gametest/screenshots/` — every block, every item, the missile model at four elevations,
 both screens, and a live launch photographed from ignition to impact. That last one is also the
 client smoke test: a full launch-to-impact cycle with the renderer, the particle trail and the
-blast all running on a real client.
+blast all running on a real client. The command targets the actual superflat surface rather than a
+point in the air, and the test reads the authoritative impact back from `LaunchTracker`: no impact
+or a miss over 10 blocks fails the run.
 
 Reading them found five things nothing headless could:
 

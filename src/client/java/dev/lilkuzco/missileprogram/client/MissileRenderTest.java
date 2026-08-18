@@ -1,5 +1,6 @@
 package dev.lilkuzco.missileprogram.client;
 
+import dev.lilkuzco.missileprogram.missile.LaunchTracker;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -128,6 +129,9 @@ public class MissileRenderTest implements FabricClientGameTest {
             // by a player later.
             server.runCommand("gamemode spectator @p");
             server.runCommand("forceload add -64 -64 288 64");
+            // Aim at the actual surface. The original test commanded Y=100 over a superflat floor
+            // whose surface is Y=-59. It therefore tested a point 159 blocks in the air, and the
+            // missile correctly flew through that point before continuing to real terrain.
             // Behind the launch point looking along the flight path and slightly up, so the
             // missile climbs away from the camera and stays in frame. Pointing at the launch
             // site from the side puts it out of shot within a second — the first attempt
@@ -140,16 +144,30 @@ public class MissileRenderTest implements FabricClientGameTest {
             // middle of the frame. Two earlier attempts guessed the yaw and photographed sky.
             server.runCommand("tp @p -6 100 0 -90 -25");
             context.waitTicks(30);
+            LaunchTracker.clearLastImpact();
             server.runCommand(
                     "execute positioned 0 101 0 run missileprogram launch mini_warhead rail "
-                    + "guided 260 100 0");
+                    + "guided 260 -59 0");
             for (int frame = 0; frame < 5; frame++) {
                 context.waitTicks(4);
                 context.takeScreenshot("missile_flight_" + frame);
             }
-            // The flight is 7.1 s; the frame loop above covers 3 s of it. Wait out the rest so
-            // the run photographs the impact rather than closing the world a second before it.
+            // Move to the receiving end for the payoff frame; the launch camera cannot resolve a
+            // 0.25-block-wide missile or a small crater from 260 blocks away.
+            server.runCommand("tp @p 260 -34 -28 0 35");
+            // The flight is about 9 s; the frame loop above covers its first second. Wait out the
+            // rest so the run photographs the impact rather than closing the world just early.
             context.waitTicks(140);
+            LaunchTracker.ImpactResult impact = LaunchTracker.lastImpact();
+            if (impact == null) {
+                throw new AssertionError("guided rail test missile did not impact");
+            }
+            double tolerance = 10.0;
+            if (impact.missCommanded() > tolerance) {
+                throw new AssertionError(String.format(
+                        "guided rail impact missed by %.1f blocks (tolerance %.1f): target %s, impact %s",
+                        impact.missCommanded(), tolerance, impact.commanded(), impact.position()));
+            }
             context.takeScreenshot("missile_flight_impact");
         }
     }

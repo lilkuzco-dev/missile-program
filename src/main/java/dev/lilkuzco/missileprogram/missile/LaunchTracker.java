@@ -36,6 +36,15 @@ import java.util.Map;
  */
 public final class LaunchTracker {
 
+    /** The most recently resolved impact, retained so integration tests can assert accuracy. */
+    public record ImpactResult(
+            String bodyId,
+            Vec3 commanded,
+            Vec3 aimPoint,
+            Vec3 position,
+            double missCommanded,
+            double missAimed) {}
+
     /** One missile in the air. Everything needed to resolve it without consulting the entity. */
     public record Flight(
             String bodyId,
@@ -53,6 +62,9 @@ public final class LaunchTracker {
             int viewId) {}
 
     private static final Map<String, Flight> FLIGHTS = new LinkedHashMap<>();
+
+    /** Written on the server tick and read by the integrated client test in the same JVM. */
+    private static volatile ImpactResult lastImpact;
 
     /** Monotonic shot counter. Feeds kinetics' dispersion so two shots never share a draw. */
     private static long shotIndex;
@@ -274,6 +286,8 @@ public final class LaunchTracker {
                 position.z() - flight.commanded().z());
         double missAimed = Math.hypot(position.x() - flight.aimPoint().x(),
                 position.z() - flight.aimPoint().z());
+        lastImpact = new ImpactResult(bodyId, flight.commanded(), flight.aimPoint(), position,
+                missCommanded, missAimed);
         MissileProgram.LOG.info(
                 "{} detonating: {} at {} - {} blocks from target, {} from the dispersed aim point",
                 bodyId, cause,
@@ -301,5 +315,15 @@ public final class LaunchTracker {
 
     public static Flight flight(String bodyId) {
         return FLIGHTS.get(bodyId);
+    }
+
+    /** The latest completed impact, or {@code null} before any missile has landed. */
+    public static ImpactResult lastImpact() {
+        return lastImpact;
+    }
+
+    /** Clear retained measurement state before an integration-test launch. */
+    public static void clearLastImpact() {
+        lastImpact = null;
     }
 }
