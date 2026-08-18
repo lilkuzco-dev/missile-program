@@ -10,6 +10,8 @@ import dev.lilkuzco.missileprogram.warhead.AreaStrike;
 import dev.lilkuzco.missileprogram.warhead.BlastQueue;
 import dev.lilkuzco.missileprogram.warhead.FalloutState;
 import dev.lilkuzco.missileprogram.warhead.Warhead;
+import dev.lilkuzco.missileprogram.missile.LaunchTracker;
+import dev.lilkuzco.missileprogram.missile.LauncherClass;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -62,6 +64,18 @@ public final class MissileProgramCommands {
                                 .executes(MissileProgramCommands::detonateHere)
                                 .then(Commands.argument("at", Vec3Argument.vec3())
                                         .executes(MissileProgramCommands::detonateAt))))
+
+                .then(Commands.literal("launch")
+                        .then(Commands.argument("tier", StringArgumentType.word())
+                                .then(Commands.argument("launcher", StringArgumentType.word())
+                                        .then(Commands.argument("guidance",
+                                                        StringArgumentType.word())
+                                                .then(Commands.argument("target",
+                                                                Vec3Argument.vec3())
+                                                        .executes(MissileProgramCommands::launch))))))
+
+                .then(Commands.literal("flights")
+                        .executes(MissileProgramCommands::flights))
 
                 .then(Commands.literal("fallout")
                         .executes(MissileProgramCommands::fallout))
@@ -117,6 +131,76 @@ public final class MissileProgramCommands {
                     "  registered but NOT in the tab: " + String.join(", ", missingFromTab)));
         }
         return missingFromTab.isEmpty() ? 1 : 0;
+    }
+
+    // ---- flight -----------------------------------------------------------
+
+    /**
+     * Fire a missile from the caller's position at a point.
+     *
+     * <p>Part 8 asks for a command-triggered launch before the launcher blocks exist, and it is
+     * the right order: it separates "does the missile fly and land where it was aimed" from "does
+     * the silo UI work", and those are two completely different bugs that look identical from the
+     * far end of a flight.
+     */
+    private static int launch(CommandContext<CommandSourceStack> context)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String tierName = StringArgumentType.getString(context, "tier");
+        String launcherName = StringArgumentType.getString(context, "launcher");
+        String guidanceName = StringArgumentType.getString(context, "guidance");
+        net.minecraft.world.phys.Vec3 target = Vec3Argument.getVec3(context, "target");
+
+        Warhead warhead = tierByName(tierName);
+        if (warhead == null) {
+            context.getSource().sendFailure(Component.literal("unknown warhead '" + tierName + "'"));
+            return 0;
+        }
+
+        LauncherClass launcher;
+        try {
+            launcher = LauncherClass.valueOf(launcherName.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            context.getSource().sendFailure(Component.literal(
+                    "unknown launcher '" + launcherName + "'. Known: pad, rail, silo"));
+            return 0;
+        }
+
+        boolean guided = guidanceName.equalsIgnoreCase("guided");
+
+        ServerLevel level = context.getSource().getLevel();
+        net.minecraft.world.phys.Vec3 from = context.getSource().getPosition();
+
+        LaunchTracker.Result result = LaunchTracker.launch(level,
+                new dev.lilkuzco.kinetics.math.Vec3(from.x, from.y + 1.0, from.z),
+                new dev.lilkuzco.kinetics.math.Vec3(target.x, target.y, target.z),
+                warhead, launcher, guided);
+
+        if (!result.launched()) {
+            context.getSource().sendFailure(Component.literal("refused: " + result.detail()));
+            return 0;
+        }
+
+        double downrange = Math.hypot(target.x - from.x, target.z - from.z);
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s away: %s %s from a %s, %.0f blocks downrange",
+                result.bodyId(), guided ? "guided" : "unguided", warhead.id(),
+                launcher.id(), downrange)), false);
+        return 1;
+    }
+
+    private static int flights(CommandContext<CommandSourceStack> context) {
+        var live = LaunchTracker.inFlight();
+        context.getSource().sendSuccess(() -> Component.literal(
+                live.size() + " missile(s) in the air"), false);
+        for (LaunchTracker.Flight flight : live) {
+            context.getSource().sendSuccess(() -> Component.literal(String.format(
+                    "  %s %s %s aimed at %.0f,%.0f,%.0f",
+                    flight.bodyId(), flight.warhead().id(),
+                    flight.guided() ? "guided" : "unguided",
+                    flight.aimPoint().x(), flight.aimPoint().y(),
+                    flight.aimPoint().z())), false);
+        }
+        return live.size();
     }
 
     // ---- detonation -------------------------------------------------------

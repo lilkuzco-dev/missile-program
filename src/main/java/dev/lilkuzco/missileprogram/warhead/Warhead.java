@@ -28,6 +28,7 @@ import java.util.List;
  * @param denialRadius    radius of the lingering area-denial zone, 0 for none
  * @param denialSeconds   how long that zone lasts before it expires
  * @param heavy           whether this tier needs a silo (see LauncherClass)
+ * @param payloadMass     kilograms the missile has to carry, fed straight to kinetics
  */
 public record Warhead(
         String id,
@@ -39,7 +40,8 @@ public record Warhead(
         boolean fire,
         double denialRadius,
         int denialSeconds,
-        boolean heavy) {
+        boolean heavy,
+        double payloadMass) {
 
     // ---- conventional ----------------------------------------------------
 
@@ -51,12 +53,12 @@ public record Warhead(
      */
     public static final Warhead HORNET = new Warhead(
             "hornet_warhead", "Conventional I",
-            6.0, 3.5, 20.0F, 1.0, false, 0.0, 0, false);
+            6.0, 3.5, 20.0F, 1.0, false, 0.0, 0, false, 40.0);
 
     /** The better conventional: a real crater, still no lingering anything. */
     public static final Warhead BREAKER = new Warhead(
             "breaker_warhead", "Conventional II",
-            12.0, 8.0, 40.0F, 1.2, true, 0.0, 0, false);
+            12.0, 8.0, 40.0F, 1.2, true, 0.0, 0, false, 90.0);
 
     // ---- heavy -----------------------------------------------------------
 
@@ -68,12 +70,12 @@ public record Warhead(
      */
     public static final Warhead MINI = new Warhead(
             "mini_warhead", "Heavy I — Mini",
-            22.0, 14.0, 70.0F, 1.4, true, 8.0, 120, false);
+            22.0, 14.0, 70.0F, 1.4, true, 8.0, 120, false, 160.0);
 
     /** Mid heavy. Silo or rail launcher only; the cheap pad will not take it. */
     public static final Warhead TACTICAL = new Warhead(
             "tactical_warhead", "Heavy II — Tactical",
-            38.0, 24.0, 110.0F, 1.5, true, 18.0, 300, true);
+            38.0, 24.0, 110.0F, 1.5, true, 18.0, 300, true, 260.0);
 
     /**
      * Top of the ladder. Silo only, and priced like a programme rather than a craft.
@@ -84,7 +86,7 @@ public record Warhead(
      */
     public static final Warhead MASS_DESTRUCTION = new Warhead(
             "mass_destruction_warhead", "Heavy III — Mass Destruction",
-            60.0, 40.0, 160.0F, 1.6, true, 32.0, 600, true);
+            60.0, 40.0, 160.0F, 1.6, true, 32.0, 600, true, 400.0);
 
     /** Ordered weakest to strongest. The ladder a player climbs. */
     public static final List<Warhead> LADDER =

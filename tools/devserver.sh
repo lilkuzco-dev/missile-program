@@ -14,6 +14,12 @@
 #   2. `/forceload add` refuses more than 256 chunks with a chat-only message. A 17x17 request is
 #      289 and generates nothing at all; the command reports the refusal and the survey that
 #      follows honestly reports zero.
+#   3. The port. Several sessions share this machine and run their own dev servers; 25599 was
+#      already held by another session's warfront server, and the only symptom is FAILED TO BIND
+#      followed by a normal-looking BUILD SUCCESSFUL. 25781 is picked to be unusual. If it ever
+#      collides, change it here - do NOT go hunting for the process holding it, because a
+#      pattern-matched kill on this machine has already killed Jesse's own Minecraft session once
+#      (CLAUDE.md rule 1).
 #
 # Usage:
 #   tools/devserver.sh "cmd one" "cmd two" ...
@@ -40,7 +46,7 @@ cat > "$RUN_DIR/server.properties" <<'PROPS'
 level-seed=missileprogram
 level-name=devworld
 online-mode=false
-server-port=25599
+server-port=25781
 max-tick-time=-1
 # Without this the server stops executing after 60 idle seconds and every later command is a no-op.
 pause-when-empty-seconds=0

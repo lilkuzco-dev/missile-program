@@ -47,6 +47,7 @@ public final class MissileProgram implements ModInitializer {
         dev.lilkuzco.missileprogram.command.MissileProgramCommands.register();
         dev.lilkuzco.missileprogram.warhead.BlastQueue.register();
         dev.lilkuzco.missileprogram.warhead.FalloutManager.register();
+        dev.lilkuzco.missileprogram.missile.LaunchTracker.register();
 
         LOG.info("missile_program scaffolded against kinetics (g0={} m/s^2, Karman={} m)",
                 Constants.get().d("gravity.g0"),

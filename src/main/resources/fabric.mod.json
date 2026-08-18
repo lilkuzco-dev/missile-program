@@ -26,6 +26,6 @@
     "minecraft": "~26.2",
     "java": ">=25",
     "fabric-api": "*",
-    "kinetics": ">=0.1.4"
+    "kinetics": ">=0.1.5"
   }
 }
