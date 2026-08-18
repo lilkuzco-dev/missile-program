@@ -38,19 +38,19 @@ public class LauncherMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
 
-        addSlot(new Slot(container, LauncherBlockEntity.SLOT_BODY, 26, 20) {
+        addSlot(new Slot(container, LauncherBlockEntity.SLOT_BODY, 9, 23) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(MissileProgramItems.MISSILE_BODY);
             }
         });
-        addSlot(new Slot(container, LauncherBlockEntity.SLOT_WARHEAD, 26, 44) {
+        addSlot(new Slot(container, LauncherBlockEntity.SLOT_WARHEAD, 9, 47) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return MissileProgramItems.warheadOf(stack) != null;
             }
         });
-        addSlot(new Slot(container, LauncherBlockEntity.SLOT_GUIDANCE, 26, 68) {
+        addSlot(new Slot(container, LauncherBlockEntity.SLOT_GUIDANCE, 9, 71) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(MissileProgramItems.GUIDANCE_COMPUTER);
@@ -59,11 +59,11 @@ public class LauncherMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 104 + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 116 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 162));
+            addSlot(new Slot(inventory, col, 8 + col * 18, 174));
         }
 
         addDataSlots(data);

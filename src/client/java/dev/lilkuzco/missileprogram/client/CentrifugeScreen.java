@@ -16,8 +16,8 @@ public class CentrifugeScreen extends AbstractContainerScreen<CentrifugeMenu> {
     private static final int BAR_BACK = 0xFF1B2836;
 
     public CentrifugeScreen(CentrifugeMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 166);
-        this.inventoryLabelY = this.imageHeight - 94;
+        super(menu, inventory, title, 176, 180);
+        this.inventoryLabelY = 88;
     }
 
     @Override
@@ -26,28 +26,41 @@ public class CentrifugeScreen extends AbstractContainerScreen<CentrifugeMenu> {
         int x = leftPos;
         int y = topPos;
         g.fill(x, y, x + imageWidth, y + imageHeight, BACKDROP);
-        g.fill(x + 4, y + 12, x + imageWidth - 4, y + 76, PANEL);
+        g.fill(x + 4, y + 16, x + imageWidth - 4, y + 84, PANEL);
 
-        slotFrame(g, x + 43, y + 19);
-        slotFrame(g, x + 43, y + 49);
-        slotFrame(g, x + 115, y + 19);
-        slotFrame(g, x + 115, y + 49);
+        slotFrame(g, x + 43, y + 24);
+        slotFrame(g, x + 43, y + 54);
+        slotFrame(g, x + 115, y + 24);
+        slotFrame(g, x + 115, y + 54);
 
+        // Below the slots and above the inventory label, with room for both. The first version
+        // put this at y+68 with the label at y+72 and the screenshot showed them written over
+        // each other.
         g.text(font, Component.translatable("missile_program.centrifuge.feed"),
-                x + 8, y + 68, TEXT_DIM);
+                x + 8, y + 76, TEXT_DIM);
 
         // The progress bar spans the gap between the input column and the output column, so it
         // reads as material moving across rather than as a decoration.
         int barX = x + 68;
         int barWidth = 44;
-        g.fill(barX, y + 36, barX + barWidth, y + 42, BAR_BACK);
+        g.fill(barX, y + 41, barX + barWidth, y + 47, BAR_BACK);
         int filled = (int) (barWidth * menu.progress());
         if (filled > 0) {
-            g.fill(barX, y + 36, barX + filled, y + 42, GOOD);
+            g.fill(barX, y + 41, barX + filled, y + 47, GOOD);
         }
 
         String status = menu.running() ? "running" : "idle";
-        g.text(font, Component.literal(status), barX, y + 26, menu.running() ? GOOD : TEXT_DIM);
+        g.text(font, Component.literal(status), barX + 6, y + 30,
+                menu.running() ? GOOD : TEXT_DIM);
+
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slotFrame(g, x + 7 + col * 18, y + 97 + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slotFrame(g, x + 7 + col * 18, y + 155);
+        }
     }
 
     private void slotFrame(GuiGraphicsExtractor g, int x, int y) {

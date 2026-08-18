@@ -41,6 +41,7 @@ public final class MissileProgram implements ModInitializer {
         MissileProgramBlocks.register();
         MissileProgramItems.register();
         MissileProgramBlockEntities.register();
+        MissileProgramEntities.register();
         MissileProgramMenus.register();
         MissileProgramTab.register();
         dev.lilkuzco.missileprogram.worldgen.MissileProgramWorldgen.register();

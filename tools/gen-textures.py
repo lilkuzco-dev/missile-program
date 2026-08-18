@@ -270,6 +270,38 @@ def pad_top(width, height, base, accent, seed):
             out.append(shade(colour, tone))
     return out
 
+
+def missile_sheet(width, height, body, accent, seed):
+    """The missile entity's own 64x64 sheet, laid out to match MissileModel's texOffs.
+
+    THIS is the function the size assertion in write_png exists for. Every other texture in this
+    mod is 16x16, and cosmos' generator hardcoded 16x16 for exactly that reason — which silently
+    truncated its two 64x64 entity sheets to their top-left corner and went unnoticed for months
+    (CLAUDE.md rule 9). Nothing here assumes a size.
+    """
+    rng = Rng(seed)
+    out = [(0, 0, 0, 0)] * (width * height)
+
+    def rect(x0, y0, w, h, colour, jitter=9, stripe=False):
+        for y in range(y0, min(y0 + h, height)):
+            for x in range(x0, min(x0 + w, width)):
+                c = accent if (stripe and ((x + y) % 6) < 2) else colour
+                out[y * width + x] = shade(c, -rng.below(jitter))
+
+    # Body: texOffs(0,0), a 4x20x4 box -> 24 wide by 28 tall of unwrapped faces.
+    rect(0, 0, 24, 28, body, 11, stripe=True)
+    # Nose shoulder: texOffs(16,0) is inside the body block above, so the nose tip and shoulder
+    # are laid further right where nothing else claims the pixels.
+    rect(16, 0, 12, 10, accent, 7)
+    # Nose tip: texOffs(28,0).
+    rect(28, 0, 8, 6, accent, 5)
+    # Fins: texOffs(0,26).
+    rect(0, 26, 12, 12, shade(body, -22), 7)
+
+    # A band near the base so the model reads as having a top and a bottom in flight.
+    rect(0, 22, 24, 3, shade(accent, -30), 5)
+    return out
+
 # ------------------------------------------------------------------ the sheet
 
 STONE = (128, 128, 128, 255)
@@ -359,6 +391,10 @@ def build(target):
     # The airframe with nothing in the nose: same silhouette as a warhead, bare casing.
     item('missile_body', 16, 16,
          warhead_item(16, 16, STEEL, shade(STEEL, -34), False, 0x51A95))
+
+    # The entity sheet. 64x64, not 16x16 — see missile_sheet's docstring.
+    write_png(os.path.join(target, 'entity', 'missile.png'), 64, 64,
+              missile_sheet(64, 64, WH_HEAVY_BODY, HAZARD, 0x51A96))
 
 
 def main():

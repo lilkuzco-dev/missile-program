@@ -2,6 +2,9 @@ package dev.lilkuzco.missileprogram.client;
 
 import dev.lilkuzco.missileprogram.MissileProgramMenus;
 import net.fabricmc.api.ClientModInitializer;
+import dev.lilkuzco.missileprogram.MissileProgramEntities;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
@@ -17,5 +20,10 @@ public final class MissileProgramClient implements ClientModInitializer {
     public void onInitializeClient() {
         MenuScreens.register(MissileProgramMenus.CENTRIFUGE, CentrifugeScreen::new);
         MenuScreens.register(MissileProgramMenus.LAUNCHER, LauncherScreen::new);
+
+        // Registered before anything can spawn one. An entity type with no renderer is not an
+        // invisible entity, it is a null dereference on the render thread.
+        ModelLayerRegistry.registerModelLayer(MissileModel.LAYER, MissileModel::createLayer);
+        EntityRendererRegistry.register(MissileProgramEntities.MISSILE, MissileRenderer::new);
     }
 }

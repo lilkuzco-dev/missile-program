@@ -47,9 +47,9 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
     private int confirmTicks;
 
     public LauncherScreen(LauncherMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 186);
+        super(menu, inventory, title, 176, 200);
         this.launcherPos = inventory.player.blockPosition();
-        this.inventoryLabelY = this.imageHeight - 94;
+        this.inventoryLabelY = 106;
     }
 
     @Override
@@ -58,9 +58,9 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
         int x = leftPos;
         int y = topPos;
 
-        targetX = coordinateBox(x + 52, y + 18);
-        targetY = coordinateBox(x + 92, y + 18);
-        targetZ = coordinateBox(x + 132, y + 18);
+        targetX = coordinateBox(x + 88, y + 30);
+        targetY = coordinateBox(x + 116, y + 30);
+        targetZ = coordinateBox(x + 144, y + 30);
 
         if (menu.hasTarget()) {
             BlockPos target = menu.target();
@@ -72,18 +72,18 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
         addRenderableWidget(Button.builder(
                         Component.translatable("missile_program.terminal.set"),
                         button -> sendTarget())
-                .bounds(x + 52, y + 36, 56, 16)
+                .bounds(x + 88, y + 50, 40, 16)
                 .build());
 
         armButton = addRenderableWidget(Button.builder(
                         Component.translatable("missile_program.terminal.arm"),
                         button -> onArm())
-                .bounds(x + 112, y + 36, 56, 16)
+                .bounds(x + 131, y + 50, 40, 16)
                 .build());
     }
 
     private EditBox coordinateBox(int x, int y) {
-        EditBox box = new EditBox(font, x, y, 36, 14, Component.empty());
+        EditBox box = new EditBox(font, x, y, 25, 14, Component.empty());
         box.setMaxLength(8);
         addRenderableWidget(box);
         return box;
@@ -161,37 +161,64 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
         int x = leftPos;
         int y = topPos;
         g.fill(x, y, x + imageWidth, y + imageHeight, BACKDROP);
-        g.fill(x + 4, y + 12, x + imageWidth - 4, y + 98, PANEL);
+        g.fill(x + 4, y + 16, x + imageWidth - 4, y + 106, PANEL);
+
+        // Three slots down the left, each labelled. The first version put them where the target
+        // row wanted to be and the screenshot showed the word "Target" clipped to "Tar".
+        slotFrame(g, x + 8, y + 22);
+        slotFrame(g, x + 8, y + 46);
+        slotFrame(g, x + 8, y + 70);
+        g.text(font, Component.translatable("missile_program.terminal.slot_body"),
+                x + 30, y + 27, TEXT_DIM);
+        g.text(font, Component.translatable("missile_program.terminal.slot_warhead"),
+                x + 30, y + 51, TEXT_DIM);
+        g.text(font, Component.translatable("missile_program.terminal.slot_guidance"),
+                x + 30, y + 75, TEXT_DIM);
 
         g.text(font, Component.translatable("missile_program.terminal.target"),
-                x + 8, y + 21, TEXT_DIM);
-
-        slotFrame(g, x + 25, y + 19);
-        slotFrame(g, x + 25, y + 43);
-        slotFrame(g, x + 25, y + 67);
+                x + 88, y + 20, TEXT_DIM);
 
         int state = menu.state();
-        g.text(font, Component.translatable(stateKey(state)), x + 8, y + 58, stateColour(state));
+        g.text(font, Component.translatable(stateKey(state)), x + 8, y + 90, stateColour(state));
 
         if (menu.hasTarget()) {
-            String range = "range " + menu.rangeBlocks() + " blocks";
-            g.text(font, Component.literal(range), x + 8, y + 70, TEXT_DIM);
+            String range = menu.rangeBlocks() + " blocks downrange";
+            g.text(font, Component.literal(range), x + 88, y + 72, TEXT_DIM);
         }
 
-        String guidance = menu.guided()
-                ? "guidance: fitted" : "guidance: none (wide dispersion)";
-        g.text(font, Component.literal(guidance), x + 8, y + 82,
+        String guidance = menu.guided() ? "guidance fitted" : "unguided";
+        g.text(font, Component.literal(guidance), x + 88, y + 82,
                 menu.guided() ? GOOD : WARN);
 
         if (state == LauncherBlockEntity.STATE_COUNTDOWN) {
             int seconds = (menu.countdownTicks() + 19) / 20;
             String count = "T-" + seconds;
             g.text(font, Component.literal(count),
-                    x + imageWidth - 8 - font.width(count) * 2, y + 56,
+                    x + imageWidth - 10 - font.width(count) * 2, y + 88,
                     seconds <= 3 ? BAD : WARN);
         } else if (confirmTicks > 0) {
             g.text(font, Component.translatable("missile_program.terminal.confirm_hint"),
-                    x + 8, y + 90, BAD);
+                    x + 8, y + 98, BAD);
+        }
+
+        inventoryFrames(g, x, y, 116);
+    }
+
+    /**
+     * Slot frames for the player inventory.
+     *
+     * <p>A drawn screen gets no vanilla background texture, so without these the player's own
+     * slots are invisible outlines on a flat panel — which is exactly how the first screenshot
+     * came out.
+     */
+    private void inventoryFrames(GuiGraphicsExtractor g, int x, int y, int firstRowY) {
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slotFrame(g, x + 7 + col * 18, y + firstRowY - 1 + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slotFrame(g, x + 7 + col * 18, y + firstRowY + 57);
         }
     }
 

@@ -38,28 +38,28 @@ public class CentrifugeMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
 
-        addSlot(new Slot(container, CentrifugeBlockEntity.SLOT_INPUT, 44, 20) {
+        addSlot(new Slot(container, CentrifugeBlockEntity.SLOT_INPUT, 44, 25) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(MissileProgramItems.URANIUM_INGOT);
             }
         });
-        addSlot(new Slot(container, CentrifugeBlockEntity.SLOT_DRIVE, 44, 50) {
+        addSlot(new Slot(container, CentrifugeBlockEntity.SLOT_DRIVE, 44, 55) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(Items.REDSTONE);
             }
         });
-        addSlot(new OutputSlot(container, CentrifugeBlockEntity.SLOT_PLUTONIUM, 116, 20));
-        addSlot(new OutputSlot(container, CentrifugeBlockEntity.SLOT_DEPLETED, 116, 50));
+        addSlot(new OutputSlot(container, CentrifugeBlockEntity.SLOT_PLUTONIUM, 116, 25));
+        addSlot(new OutputSlot(container, CentrifugeBlockEntity.SLOT_DEPLETED, 116, 55));
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 98 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 142));
+            addSlot(new Slot(inventory, col, 8 + col * 18, 156));
         }
 
         addDataSlots(data);

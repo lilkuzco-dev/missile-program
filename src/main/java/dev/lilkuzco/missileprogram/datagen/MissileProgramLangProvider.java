@@ -60,6 +60,9 @@ public final class MissileProgramLangProvider extends FabricLanguageProvider {
         builder.add("missile_program.centrifuge.feed", "Uranium + redstone in, plutonium out");
 
         builder.add("missile_program.terminal.target", "Target");
+        builder.add("missile_program.terminal.slot_body", "Body");
+        builder.add("missile_program.terminal.slot_warhead", "Warhead");
+        builder.add("missile_program.terminal.slot_guidance", "Guidance");
         builder.add("missile_program.terminal.set", "Set");
         builder.add("missile_program.terminal.arm", "Arm");
         builder.add("missile_program.terminal.confirm", "Confirm");

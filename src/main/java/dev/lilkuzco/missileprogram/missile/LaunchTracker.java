@@ -48,7 +48,9 @@ public final class LaunchTracker {
             Vec3 commanded,
             /** Where the missile actually aims, after dispersion. What the seeker tracks. */
             Vec3 aimPoint,
-            long launchedAtTick) {}
+            long launchedAtTick,
+            /** The view entity's id, or -1 if it could not be spawned. */
+            int viewId) {}
 
     private static final Map<String, Flight> FLIGHTS = new LinkedHashMap<>();
 
@@ -132,14 +134,23 @@ public final class LaunchTracker {
         // visibly vertical-ish climb, so the launch beat survives.
         Vec3 railKick = FiringSolver.railVelocity(origin, dispersed, solution);
 
+        // The view. Spawned before the body so a failure to spawn it cannot leave a live
+        // missile with a dangling entity id; a view that fails to appear costs the smoke trail
+        // and nothing else.
+        MissileEntity view = new MissileEntity(level);
+        view.setPos(origin.x(), origin.y(), origin.z());
+        view.aimAlong(railKick.x(), railKick.y(), railKick.z());
+        int viewId = level.addFreshEntity(view) ? view.getId() : -1;
+
         Flight flight = new Flight(bodyId, warhead, launcher, guided, level.dimension(),
-                origin, aimPoint, dispersed, level.getGameTime());
+                origin, aimPoint, dispersed, level.getGameTime(), viewId);
         FLIGHTS.put(bodyId, flight);
 
         KineticsService.Handle handle = service.spawn(bodyId, profile, level.dimension(),
                 origin, railKick, FlightDirector.Mission.GUIDED);
         if (handle == null) {
             FLIGHTS.remove(bodyId);
+            view.discard();
             return Result.refused("kinetics does not know this dimension");
         }
 
@@ -185,6 +196,48 @@ public final class LaunchTracker {
             service.addListener(LaunchTracker::onKineticEvent);
             attachedTo = service;
             MissileProgram.LOG.info("attached to the kinetics service");
+        }
+
+        syncViews(server, service);
+    }
+
+    /**
+     * Drag the view entities to wherever kinetics says their bodies are, and lay a smoke trail.
+     *
+     * <p>The direction of this data flow is the whole architecture in one method: state moves from
+     * the physics to the picture, every tick, and never back. If the picture is missing — no
+     * entity, unloaded chunk, nobody watching — the loop simply does less work and the flight is
+     * entirely unaffected.
+     */
+    private static void syncViews(MinecraftServer server, KineticsService service) {
+        if (FLIGHTS.isEmpty()) return;
+
+        for (Flight flight : List.copyOf(FLIGHTS.values())) {
+            KineticsService.Handle handle = service.handle(flight.bodyId());
+            if (handle == null) continue;
+
+            ServerLevel level = server.getLevel(flight.dimension());
+            if (level == null) continue;
+
+            var state = handle.state();
+            Vec3 p = state.position();
+            Vec3 v = state.velocity();
+
+            if (flight.viewId() >= 0
+                    && level.getEntity(flight.viewId()) instanceof MissileEntity view) {
+                view.setPos(p.x(), p.y(), p.z());
+                view.aimAlong(v.x(), v.y(), v.z());
+                view.setBurning(state.phase().isPowered() && state.stageFuel() > 0.0);
+            }
+
+            // The trail. Emitted from the BODY's position rather than the entity's, so it is
+            // correct even when there is no entity to read it from.
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                    p.x(), p.y(), p.z(), 2, 0.05, 0.05, 0.05, 0.0);
+            if (state.phase().isPowered() && state.stageFuel() > 0.0) {
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                        p.x(), p.y(), p.z(), 3, 0.08, 0.08, 0.08, 0.01);
+            }
         }
     }
 

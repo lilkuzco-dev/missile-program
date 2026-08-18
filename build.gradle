@@ -95,7 +95,12 @@ tasks.matching { it.name == 'runServer' }.configureEach {
 
 tasks.matching { it.name == 'runGametest' }.configureEach {
 	doFirst {
-		new File(file(RUN_DIRS.runGametest), 'eula.txt').text =
+		// mkdirs here as well as in stageKinetics, because Gradle's doFirst PREPENDS: the last
+		// action registered runs first, so this block runs BEFORE the staging that would
+		// otherwise have created the directory.
+		def runDir = file(RUN_DIRS.runGametest)
+		runDir.mkdirs()
+		new File(runDir, 'eula.txt').text =
 				"# written by the gametest run config; build/run-gametest is a throwaway dev world\n" +
 				"eula=true\n"
 	}

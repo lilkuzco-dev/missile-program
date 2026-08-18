@@ -15,6 +15,7 @@ import dev.lilkuzco.missileprogram.warhead.BlastQueue;
 import dev.lilkuzco.missileprogram.warhead.FalloutState;
 import dev.lilkuzco.missileprogram.warhead.Warhead;
 import dev.lilkuzco.missileprogram.missile.LaunchTracker;
+import dev.lilkuzco.missileprogram.missile.MissileEntity;
 import dev.lilkuzco.missileprogram.missile.LauncherClass;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -89,6 +90,12 @@ public final class MissileProgramCommands {
                                                         .executes(MissileProgramCommands
                                                                 ::buildLauncher))))))
 
+                .then(Commands.literal("showmissile")
+                        .then(Commands.argument("elevation",
+                                        com.mojang.brigadier.arguments.DoubleArgumentType
+                                                .doubleArg(-90, 90))
+                                .executes(MissileProgramCommands::showMissile)))
+
                 .then(Commands.literal("flights")
                         .executes(MissileProgramCommands::flights))
 
@@ -146,6 +153,38 @@ public final class MissileProgramCommands {
                     "  registered but NOT in the tab: " + String.join(", ", missingFromTab)));
         }
         return missingFromTab.isEmpty() ? 1 : 0;
+    }
+
+    /**
+     * Stand a missile up next to the camera at a chosen elevation, going nowhere.
+     *
+     * <p>The model board, and CLAUDE.md rule 9 asks for one by name: "give any part that is hard
+     * to photograph a model board... build the fast loop before spending hours on the slow one".
+     * A missile in flight is a few pixels tall, moving at 80 m/s, several hundred blocks away.
+     * Answering "is it drawn, and is it pointing the right way" from a real launch took cosmos six
+     * runs and never produced a legible frame. This answers it in one.
+     */
+    private static int showMissile(CommandContext<CommandSourceStack> context) {
+        double elevation = com.mojang.brigadier.arguments.DoubleArgumentType
+                .getDouble(context, "elevation");
+        ServerLevel level = context.getSource().getLevel();
+        net.minecraft.world.phys.Vec3 at = context.getSource().getPosition();
+
+        MissileEntity missile = new MissileEntity(level);
+        missile.setPos(at.x, at.y, at.z);
+
+        // Aim it by handing it a velocity it will never have: due +z at the requested elevation.
+        double rad = Math.toRadians(elevation);
+        missile.aimAlong(0.0, Math.sin(rad), Math.cos(rad));
+
+        if (!level.addFreshEntity(missile)) {
+            context.getSource().sendFailure(Component.literal("could not spawn the missile view"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
+                "missile view at %.0f %.0f %.0f, elevation %.0f deg",
+                at.x, at.y, at.z, elevation)), false);
+        return 1;
     }
 
     // ---- launcher harness -------------------------------------------------
