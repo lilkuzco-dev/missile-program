@@ -2,12 +2,18 @@ package dev.lilkuzco.missileprogram.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.lilkuzco.missileprogram.MissileProgramBlocks;
 import dev.lilkuzco.missileprogram.MissileProgramTab;
+import dev.lilkuzco.missileprogram.warhead.AreaStrike;
+import dev.lilkuzco.missileprogram.warhead.BlastQueue;
+import dev.lilkuzco.missileprogram.warhead.FalloutState;
+import dev.lilkuzco.missileprogram.warhead.Warhead;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -15,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +50,25 @@ public final class MissileProgramCommands {
 
                 .then(Commands.literal("content")
                         .executes(MissileProgramCommands::content))
+
+                .then(Commands.literal("detonate")
+                        .then(Commands.argument("tier", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (Warhead warhead : Warhead.LADDER) {
+                                        builder.suggest(warhead.id());
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(MissileProgramCommands::detonateHere)
+                                .then(Commands.argument("at", Vec3Argument.vec3())
+                                        .executes(MissileProgramCommands::detonateAt))))
+
+                .then(Commands.literal("fallout")
+                        .executes(MissileProgramCommands::fallout))
+
+                .then(Commands.literal("measure")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 80))
+                                .executes(MissileProgramCommands::measure)))
 
                 .then(Commands.literal("survey")
                         .executes(context -> survey(context, 4))
@@ -91,6 +117,123 @@ public final class MissileProgramCommands {
                     "  registered but NOT in the tab: " + String.join(", ", missingFromTab)));
         }
         return missingFromTab.isEmpty() ? 1 : 0;
+    }
+
+    // ---- detonation -------------------------------------------------------
+
+    private static Warhead tierByName(String name) {
+        for (Warhead warhead : Warhead.LADDER) {
+            if (warhead.id().equals(name) || warhead.id().equals(name + "_warhead")) {
+                return warhead;
+            }
+        }
+        return null;
+    }
+
+    private static int detonateHere(CommandContext<CommandSourceStack> context) {
+        return detonate(context, context.getSource().getPosition());
+    }
+
+    private static int detonateAt(CommandContext<CommandSourceStack> context)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return detonate(context, Vec3Argument.getVec3(context, "at"));
+    }
+
+    /**
+     * Fire a warhead's effect with no missile attached.
+     *
+     * <p>Exists so the blast and the denial zone can be tuned against measurements long before
+     * anything flies — Part 8 asks for exactly this order, and it is the right one: a wrong
+     * crater radius and a wrong trajectory look identical from the far end of a flight.
+     */
+    private static int detonate(CommandContext<CommandSourceStack> context, Vec3 at) {
+        String name = StringArgumentType.getString(context, "tier");
+        Warhead warhead = tierByName(name);
+        if (warhead == null) {
+            context.getSource().sendFailure(Component.literal(
+                    "unknown warhead '" + name + "'. Known: "
+                    + Warhead.LADDER.stream().map(Warhead::id).toList()));
+            return 0;
+        }
+
+        ServerLevel level = context.getSource().getLevel();
+        int exposed = AreaStrike.wouldHit(level, at, warhead).size();
+        AreaStrike.resolve(level, at, warhead);
+
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
+                "detonated %s at %.1f %.1f %.1f - blast r=%.0f, crater r=%.0f, %d entities in range",
+                warhead.id(), at.x, at.y, at.z,
+                warhead.blastRadius(), warhead.terrainRadius(), exposed)), false);
+        if (warhead.leavesDenialZone()) {
+            context.getSource().sendSuccess(() -> Component.literal(String.format(
+                    "  fallout r=%.0f for %ds", warhead.denialRadius(),
+                    warhead.denialSeconds())), false);
+        }
+        return 1;
+    }
+
+    private static int fallout(CommandContext<CommandSourceStack> context) {
+        var server = context.getSource().getServer();
+        var state = FalloutState.of(server);
+        long now = server.overworld().getGameTime();
+
+        context.getSource().sendSuccess(() -> Component.literal(
+                "fallout zones: " + state.zones().size()
+                + ", craters pending: " + BlastQueue.pending()), false);
+        for (FalloutState.Zone zone : state.zones()) {
+            long remaining = Math.max(0, zone.expiresAt() - now);
+            context.getSource().sendSuccess(() -> Component.literal(String.format(
+                    "  %s r=%.0f expires in %ds",
+                    zone.centre().toShortString(), zone.radius(), remaining / 20)), false);
+        }
+        return state.zones().size();
+    }
+
+    /**
+     * Report the air fraction of each integer shell around the caller.
+     *
+     * <p>This is how a crater radius gets <em>measured</em> rather than asserted. Detonate onto a
+     * solid platform, run this, and the shell where the air fraction falls off the cliff is the
+     * real terrain radius — which is the number that belongs in the stat table, not the one in
+     * the tier record.
+     */
+    private static int measure(CommandContext<CommandSourceStack> context) {
+        int radius = IntegerArgumentType.getInteger(context, "radius");
+        ServerLevel level = context.getSource().getLevel();
+        BlockPos centre = BlockPos.containing(context.getSource().getPosition());
+
+        int[] air = new int[radius + 1];
+        int[] total = new int[radius + 1];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    int shell = (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
+                    if (shell > radius) continue;
+                    int y = centre.getY() + dy;
+                    if (y < level.getMinY() || y >= level.getMaxY()) continue;
+                    pos.set(centre.getX() + dx, y, centre.getZ() + dz);
+                    total[shell]++;
+                    if (level.getBlockState(pos).isAir()) air[shell]++;
+                }
+            }
+        }
+
+        context.getSource().sendSuccess(() -> Component.literal(
+                "shell air-fraction around " + centre.toShortString() + ":"), false);
+        StringBuilder line = new StringBuilder();
+        for (int shell = 0; shell <= radius; shell++) {
+            if (total[shell] == 0) continue;
+            line.append(shell).append(':')
+                .append(String.format("%.2f", air[shell] / (double) total[shell]))
+                .append(shell % 8 == 7 ? "\n" : "  ");
+        }
+        for (String chunk : line.toString().split("\n")) {
+            final String text = chunk;
+            context.getSource().sendSuccess(() -> Component.literal("  " + text), false);
+        }
+        return 1;
     }
 
     /**

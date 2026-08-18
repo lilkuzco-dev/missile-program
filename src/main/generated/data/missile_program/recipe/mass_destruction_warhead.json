@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "missile_program:plutonium_ingot",
+    "T": "missile_program:tactical_warhead",
+    "U": "missile_program:uranium_ingot"
+  },
+  "pattern": [
+    "PUP",
+    "UTU",
+    "PUP"
+  ],
+  "result": {
+    "id": "missile_program:mass_destruction_warhead"
+  }
+}

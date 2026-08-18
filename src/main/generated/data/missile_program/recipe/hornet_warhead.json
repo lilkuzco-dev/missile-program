@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "missile_program:missile_casing",
+    "G": "minecraft:gunpowder",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:sand"
+  },
+  "pattern": [
+    " G ",
+    "GCG",
+    "SIS"
+  ],
+  "result": {
+    "id": "missile_program:hornet_warhead"
+  }
+}

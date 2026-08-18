@@ -2,6 +2,7 @@ package dev.lilkuzco.missileprogram.datagen;
 
 import dev.lilkuzco.missileprogram.MissileProgramBlocks;
 import dev.lilkuzco.missileprogram.MissileProgramItems;
+import dev.lilkuzco.missileprogram.warhead.Warhead;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.core.HolderLookup;
@@ -102,6 +103,69 @@ public final class MissileProgramRecipeProvider extends FabricRecipeProvider {
                         .pattern("CEC")
                         .unlockedBy("has_ender_eye", has(Items.ENDER_EYE))
                         .save(output);
+
+                // ---- warheads --------------------------------------------
+                //
+                // The heavy rungs each CONSUME the rung below them. That is what makes the ladder
+                // a programme rather than three parallel recipes: a Mass Destruction warhead
+                // contains a Tactical, which contains a Mini, so its true cost is the whole chain
+                // and its true gate is centrifuge time. See MISSILE_PROGRAM.md for the totals.
+
+                shaped(RecipeCategory.COMBAT, warhead(Warhead.HORNET))
+                        .define('G', Items.GUNPOWDER)
+                        .define('S', Items.SAND)
+                        .define('I', Items.IRON_INGOT)
+                        .define('C', MissileProgramItems.MISSILE_CASING)
+                        .pattern(" G ")
+                        .pattern("GCG")
+                        .pattern("SIS")
+                        .unlockedBy("has_casing", has(MissileProgramItems.MISSILE_CASING))
+                        .save(output);
+
+                shaped(RecipeCategory.COMBAT, warhead(Warhead.BREAKER))
+                        .define('T', Items.TNT)
+                        .define('G', Items.GUNPOWDER)
+                        .define('D', MissileProgramItems.DEPLETED_URANIUM)
+                        .define('C', MissileProgramItems.MISSILE_CASING)
+                        .pattern("GTG")
+                        .pattern("TCT")
+                        .pattern("DGD")
+                        .unlockedBy("has_depleted", has(MissileProgramItems.DEPLETED_URANIUM))
+                        .save(output);
+
+                shaped(RecipeCategory.COMBAT, warhead(Warhead.MINI))
+                        .define('U', MissileProgramItems.URANIUM_INGOT)
+                        .define('D', MissileProgramItems.DEPLETED_URANIUM)
+                        .define('C', MissileProgramItems.MISSILE_CASING)
+                        .pattern("DUD")
+                        .pattern("UCU")
+                        .pattern("DUD")
+                        .unlockedBy("has_uranium_ingot", has(MissileProgramItems.URANIUM_INGOT))
+                        .save(output);
+
+                shaped(RecipeCategory.COMBAT, warhead(Warhead.TACTICAL))
+                        .define('P', MissileProgramItems.PLUTONIUM_INGOT)
+                        .define('U', MissileProgramItems.URANIUM_INGOT)
+                        .define('M', warhead(Warhead.MINI))
+                        .pattern("UPU")
+                        .pattern("PMP")
+                        .pattern("UPU")
+                        .unlockedBy("has_plutonium", has(MissileProgramItems.PLUTONIUM_INGOT))
+                        .save(output);
+
+                shaped(RecipeCategory.COMBAT, warhead(Warhead.MASS_DESTRUCTION))
+                        .define('P', MissileProgramItems.PLUTONIUM_INGOT)
+                        .define('U', MissileProgramItems.URANIUM_INGOT)
+                        .define('T', warhead(Warhead.TACTICAL))
+                        .pattern("PUP")
+                        .pattern("UTU")
+                        .pattern("PUP")
+                        .unlockedBy("has_plutonium", has(MissileProgramItems.PLUTONIUM_INGOT))
+                        .save(output);
+            }
+
+            private net.minecraft.world.item.Item warhead(Warhead tier) {
+                return MissileProgramItems.itemFor(tier);
             }
 
             private net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>

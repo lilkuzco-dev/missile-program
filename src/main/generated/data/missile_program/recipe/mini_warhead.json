@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "missile_program:missile_casing",
+    "D": "missile_program:depleted_uranium",
+    "U": "missile_program:uranium_ingot"
+  },
+  "pattern": [
+    "DUD",
+    "UCU",
+    "DUD"
+  ],
+  "result": {
+    "id": "missile_program:mini_warhead"
+  }
+}

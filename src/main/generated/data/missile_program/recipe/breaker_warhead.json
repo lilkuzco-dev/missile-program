@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "missile_program:missile_casing",
+    "D": "missile_program:depleted_uranium",
+    "G": "minecraft:gunpowder",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    "GTG",
+    "TCT",
+    "DGD"
+  ],
+  "result": {
+    "id": "missile_program:breaker_warhead"
+  }
+}

@@ -193,6 +193,45 @@ def circuit_item(width, height, board, trace, seed):
     return out
 
 
+
+def warhead_item(width, height, body, accent, stripes, seed, bands=1):
+    """A warhead: a nose cone over a body, with an accent band and optional hazard stripes.
+
+    Conventional tiers get a plain body; heavy tiers get the stripes, which is the visual tell
+    Part 3 asks for — you should be able to tell a heavy warhead from a conventional one in a
+    hotbar without reading the tooltip.
+    """
+    rng = Rng(seed)
+    out = [(0, 0, 0, 0)] * (width * height)
+    cx = width / 2.0
+
+    for y in range(2, height - 2):
+        # The nose tapers over the top third; the body is straight below it.
+        t = (y - 2) / float(height - 5)
+        half = 1.0 + 4.0 * min(t / 0.38, 1.0)
+        for x in range(width):
+            if abs(x + 0.5 - cx) > half:
+                continue
+            across = (x + 0.5 - cx) / max(half, 0.001)
+            lit = int(26 - 34 * (across + 1.0) / 2.0)
+
+            colour = body
+            if stripes and 0.45 < t < 0.72 and ((x + y) % 4) < 2:
+                colour = accent
+            elif 0.74 < t < 0.84:
+                colour = accent
+            elif bands > 1 and 0.60 < t < 0.68:
+                colour = accent
+
+            out[y * width + x] = shade(colour, lit - rng.below(7))
+
+    # Fins at the base.
+    for y in range(height - 5, height - 2):
+        for x in (3, width - 4):
+            if out[y * width + x][3] == 0:
+                out[y * width + x] = shade(body, -30)
+    return out
+
 # ------------------------------------------------------------------ the sheet
 
 STONE = (128, 128, 128, 255)
@@ -206,6 +245,15 @@ STEEL = (122, 126, 130, 255)
 OLIVE = (94, 102, 68, 255)
 BOARD = (46, 74, 58, 255)
 TRACE = (196, 168, 74, 255)
+
+# Warhead bodies and tier accents. Conventional is olive-drab and dull; the heavy tiers get a
+# hazard-striped body with a brighter accent per rung, so the ladder is legible at a glance.
+WH_CONV_BODY = (96, 100, 74, 255)
+WH_CONV_ACCENT = (150, 148, 128, 255)
+WH_HEAVY_BODY = (78, 80, 84, 255)
+WH_MINI_ACCENT = (206, 190, 70, 255)
+WH_TACTICAL_ACCENT = (222, 132, 48, 255)
+WH_MD_ACCENT = (226, 66, 58, 255)
 
 
 def build(target):
@@ -243,6 +291,20 @@ def build(target):
     item('depleted_uranium', 16, 16, ingot(16, 16, DEPLETED, 0x51A87))
     item('missile_casing', 16, 16, cylinder_item(16, 16, STEEL, OLIVE, 0x51A88))
     item('guidance_computer', 16, 16, circuit_item(16, 16, BOARD, TRACE, 0x51A89))
+
+    # The warhead ladder. Same silhouette throughout so they read as one family; the body colour
+    # and the stripes carry the tier.
+    item('hornet_warhead', 16, 16,
+         warhead_item(16, 16, WH_CONV_BODY, WH_CONV_ACCENT, False, 0x51A8A))
+    # Two bands and a heavier body: the same family as the Hornet, visibly the bigger one.
+    item('breaker_warhead', 16, 16,
+         warhead_item(16, 16, shade(WH_CONV_BODY, -14), WH_CONV_ACCENT, False, 0x51A8B, bands=2))
+    item('mini_warhead', 16, 16,
+         warhead_item(16, 16, WH_HEAVY_BODY, WH_MINI_ACCENT, True, 0x51A8C))
+    item('tactical_warhead', 16, 16,
+         warhead_item(16, 16, WH_HEAVY_BODY, WH_TACTICAL_ACCENT, True, 0x51A8D))
+    item('mass_destruction_warhead', 16, 16,
+         warhead_item(16, 16, WH_HEAVY_BODY, WH_MD_ACCENT, True, 0x51A8E))
 
 
 def main():

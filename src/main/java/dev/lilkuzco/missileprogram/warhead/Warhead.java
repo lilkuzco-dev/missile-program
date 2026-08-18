@@ -1,0 +1,115 @@
+package dev.lilkuzco.missileprogram.warhead;
+
+import java.util.List;
+
+/**
+ * The warhead ladder. Four tiers, every one of them a tuning table and nothing else.
+ *
+ * <p><b>These numbers are game balance, not physics.</b> They are round, they were chosen because
+ * they felt right in a playtest, and they will be changed again the next time one of them feels
+ * wrong. There is deliberately no relationship between any figure here and any real-world
+ * quantity: nothing in this file is derived from a yield, a mass, or an assembly of any kind.
+ * A tier is "how big is the hole, how far does the damage carry, and what does it leave behind",
+ * which is the whole of what a player experiences.
+ *
+ * <p>Contrast with kinetics, which is scrupulously real and audits every constant against its
+ * published value. That difference is the point: kinetics decides whether a thing flies, and it
+ * should be honest about air and gravity. This file decides how much fun a thing is when it lands,
+ * and it should be honest about being tuned.
+ *
+ * @param id              registry path; the item is named for it
+ * @param displayTier     what the tooltip calls this rung
+ * @param blastRadius     radius in blocks at which damage has fallen to zero
+ * @param terrainRadius   radius in blocks within which terrain is destroyed - always smaller than
+ *                        the blast radius, so a hit hurts further than it digs
+ * @param maxDamage       damage at the centre, in half-hearts, before falloff and armour
+ * @param falloffExponent 1.0 is linear falloff; higher concentrates damage toward the centre
+ * @param fire            whether the blast leaves fires behind
+ * @param denialRadius    radius of the lingering area-denial zone, 0 for none
+ * @param denialSeconds   how long that zone lasts before it expires
+ * @param heavy           whether this tier needs a silo (see LauncherClass)
+ */
+public record Warhead(
+        String id,
+        String displayTier,
+        double blastRadius,
+        double terrainRadius,
+        float maxDamage,
+        double falloffExponent,
+        boolean fire,
+        double denialRadius,
+        int denialSeconds,
+        boolean heavy) {
+
+    // ---- conventional ----------------------------------------------------
+
+    /**
+     * The cheap one. Roughly a TNT block's worth of hole and a bit more reach.
+     *
+     * <p>It exists to be spent. A player should fire twenty of these at a hillside because it is
+     * funny, and the recipe is priced so that is affordable.
+     */
+    public static final Warhead HORNET = new Warhead(
+            "hornet_warhead", "Conventional I",
+            6.0, 3.5, 20.0F, 1.0, false, 0.0, 0, false);
+
+    /** The better conventional: a real crater, still no lingering anything. */
+    public static final Warhead BREAKER = new Warhead(
+            "breaker_warhead", "Conventional II",
+            12.0, 8.0, 40.0F, 1.2, true, 0.0, 0, false);
+
+    // ---- heavy -----------------------------------------------------------
+
+    /**
+     * The first heavy rung, and the first one that leaves something behind.
+     *
+     * <p>Its denial zone is small and short — two minutes and eight blocks — because this tier's
+     * job is to teach the mechanic, not to win with it.
+     */
+    public static final Warhead MINI = new Warhead(
+            "mini_warhead", "Heavy I — Mini",
+            22.0, 14.0, 70.0F, 1.4, true, 8.0, 120, false);
+
+    /** Mid heavy. Silo or rail launcher only; the cheap pad will not take it. */
+    public static final Warhead TACTICAL = new Warhead(
+            "tactical_warhead", "Heavy II — Tactical",
+            38.0, 24.0, 110.0F, 1.5, true, 18.0, 300, true);
+
+    /**
+     * Top of the ladder. Silo only, and priced like a programme rather than a craft.
+     *
+     * <p>The denial zone is the real weapon here: 32 blocks for ten minutes makes the ground
+     * itself unusable long after the crater has stopped being interesting, which is what makes
+     * this a strategic object rather than simply a bigger explosion.
+     */
+    public static final Warhead MASS_DESTRUCTION = new Warhead(
+            "mass_destruction_warhead", "Heavy III — Mass Destruction",
+            60.0, 40.0, 160.0F, 1.6, true, 32.0, 600, true);
+
+    /** Ordered weakest to strongest. The ladder a player climbs. */
+    public static final List<Warhead> LADDER =
+            List.of(HORNET, BREAKER, MINI, TACTICAL, MASS_DESTRUCTION);
+
+    /** Whether this warhead leaves an area-denial zone at all. */
+    public boolean leavesDenialZone() {
+        return denialRadius > 0.0 && denialSeconds > 0;
+    }
+
+    /**
+     * Damage at a given distance, before armour and before line-of-sight.
+     *
+     * <p>Falloff is {@code (1 - d/R)^exponent}, which is zero exactly at the edge rather than
+     * asymptotically near it — so the stated blast radius is the honest one. A player who reads
+     * "22 blocks" on a tooltip and stands at 23 takes nothing, which is the only way a tooltip
+     * number is worth printing.
+     */
+    public float damageAt(double distance) {
+        if (distance >= blastRadius) return 0.0F;
+        double falloff = Math.pow(1.0 - distance / blastRadius, falloffExponent);
+        return (float) (maxDamage * falloff);
+    }
+
+    public String translationKey() {
+        return "item.missile_program." + id;
+    }
+}

@@ -9,6 +9,9 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import dev.lilkuzco.missileprogram.warhead.Warhead;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,6 +30,14 @@ public final class MissileProgramTab {
 
     /** Ordered as the progression reads: dig it, refine it, arm it, launch it. */
     public static List<Item> contents() {
+        List<Item> out = new ArrayList<>(materials());
+        for (Warhead warhead : Warhead.LADDER) {
+            out.add(MissileProgramItems.itemFor(warhead));
+        }
+        return List.copyOf(out);
+    }
+
+    private static List<Item> materials() {
         return List.of(
                 MissileProgramBlocks.URANIUM_ORE.asItem(),
                 MissileProgramBlocks.DEEPSLATE_URANIUM_ORE.asItem(),

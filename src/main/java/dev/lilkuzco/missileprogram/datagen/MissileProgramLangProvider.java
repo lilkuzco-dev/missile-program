@@ -4,6 +4,7 @@ import dev.lilkuzco.missileprogram.MissileProgramBlocks;
 import dev.lilkuzco.missileprogram.MissileProgramItems;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
+import dev.lilkuzco.missileprogram.warhead.Warhead;
 import net.minecraft.core.HolderLookup;
 
 import java.util.concurrent.CompletableFuture;
@@ -33,5 +34,18 @@ public final class MissileProgramLangProvider extends FabricLanguageProvider {
         builder.add(MissileProgramItems.PLUTONIUM_INGOT, "Plutonium Ingot");
         builder.add(MissileProgramItems.MISSILE_CASING, "Missile Casing");
         builder.add(MissileProgramItems.GUIDANCE_COMPUTER, "Guidance Computer");
+
+        builder.add(MissileProgramItems.itemFor(Warhead.HORNET), "Hornet Warhead");
+        builder.add(MissileProgramItems.itemFor(Warhead.BREAKER), "Breaker Warhead");
+        builder.add(MissileProgramItems.itemFor(Warhead.MINI), "Mini Warhead");
+        builder.add(MissileProgramItems.itemFor(Warhead.TACTICAL), "Tactical Warhead");
+        builder.add(MissileProgramItems.itemFor(Warhead.MASS_DESTRUCTION),
+                "Mass Destruction Warhead");
+
+        builder.add("missile_program.tooltip.blast", "Blast radius: %s blocks");
+        builder.add("missile_program.tooltip.crater", "Crater radius: %s blocks");
+        builder.add("missile_program.tooltip.damage", "Damage at centre: %s hearts");
+        builder.add("missile_program.tooltip.denial", "Fallout: %s blocks for %ss");
+        builder.add("missile_program.tooltip.silo_only", "Requires a silo");
     }
 }
