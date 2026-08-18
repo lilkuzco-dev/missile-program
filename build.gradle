@@ -1,0 +1,141 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base { archivesName = 'missile-program' }
+
+repositories {
+	// kinetics-core is published here by
+	// `../../aerospace/lilkuzco_kinetics/gradlew :core:publishToMavenLocal`.
+	// This mod consumes it as a normal library and adds NO physics of its own.
+	mavenLocal()
+	mavenCentral()
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"missile_program" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+
+	runs {
+		client { runDir "run" }
+		server { runDir "run-server" }
+		gametest {
+			inherit client
+			vmArg "-Dfabric.client.gametest"
+			runDir "build/run-gametest"
+		}
+	}
+}
+
+fabricApi {
+	configureDataGeneration {
+		client = true
+	}
+}
+
+// configureDataGeneration creates the run config, so its runDir can only be pinned afterwards.
+// Pinned rather than left at the default because the staging below has to know where to put
+// kinetics, and a run dir nobody named is a run dir that moves.
+loom.runs.named('datagen') { runDir "build/run-datagen" }
+
+// Both the dev client and the render battery need kinetics on the mod classpath: it is a hard
+// dependency and is NOT a Gradle-resolvable mod here, only a compileOnly library. build/ and run/
+// are disposable, so the jar is re-copied every launch rather than being checked in.
+def stageKinetics = { File runDir ->
+	runDir.mkdirs()
+	def mods = new File(runDir, 'mods')
+	mods.mkdirs()
+	def kinetics = file("${rootDir}/../../aerospace/lilkuzco_kinetics/fabric/build/libs/"
+			+ "lilkuzco-kinetics-${kinetics_version}.jar")
+	if (!kinetics.exists()) {
+		throw new GradleException("missile_program needs ${kinetics}; build kinetics first "
+				+ "(cd ~/Desktop/aerospace/lilkuzco_kinetics && ./gradlew :fabric:build)")
+	}
+	mods.listFiles()?.each { it.delete() }
+	java.nio.file.Files.copy(kinetics.toPath(),
+			new File(mods, kinetics.name).toPath(),
+			java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+}
+
+// Every run configuration needs kinetics staged, datagen included — Fabric Loader resolves hard
+// dependencies before it will generate a single JSON file, so an unstaged datagen run dies on a
+// missing-mod wall of text rather than on anything to do with data.
+//
+// The run dirs are listed literally because a loom run task's `workingDir` is the PROJECT root,
+// not the game's run directory. Staging off workingDir silently drops the jar in the repo root and
+// leaves the run just as broken, which is how this was first written.
+def RUN_DIRS = [
+		runClient  : 'run',
+		runServer  : 'run-server',
+		runDatagen : 'build/run-datagen',
+		runGametest: 'build/run-gametest',
+]
+
+RUN_DIRS.each { taskName, dir ->
+	tasks.matching { it.name == taskName }.configureEach {
+		doFirst { stageKinetics(file(dir)) }
+	}
+}
+
+tasks.matching { it.name == 'runGametest' }.configureEach {
+	doFirst {
+		new File(file(RUN_DIRS.runGametest), 'eula.txt').text =
+				"# written by the gametest run config; build/run-gametest is a throwaway dev world\n" +
+				"eula=true\n"
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// The motion authority. Compile-time only: at runtime the kinetics mod jar supplies it,
+	// which is why fabric.mod.json declares a hard dependency on it.
+	compileOnly "dev.lilkuzco:kinetics-core:${project.kinetics_version}"
+
+	// The kinetics Fabric adapter (KineticsMod / KineticsService) ships in the mod jar, not in
+	// kinetics-core — core has no Minecraft dependency by design.
+	compileOnly files("${rootDir}/../../aerospace/lilkuzco_kinetics/fabric/build/libs/"
+			+ "lilkuzco-kinetics-${kinetics_version}.jar")
+
+	testImplementation "dev.lilkuzco:kinetics-core:${project.kinetics_version}"
+	testImplementation platform("org.junit:junit-bom:5.13.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+	testLogging { events "passed", "failed", "skipped" }
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xlint:all,-serial']
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("LICENSE") { rename { "${it}_missile_program" } }
+}

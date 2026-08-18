@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "missile_program",
+  "version": "${version}",
+  "name": "Missile Program",
+  "description": "A ballistic missile program: uranium and plutonium refining, tiered warheads from conventional to mass-destruction, and three launchers — pad, silo and rail launcher. Every metre of flight is integrated by lilkuzco_kinetics; this mod adds no physics of its own, only the consequence at the far end.",
+  "authors": [
+    "lilkuzco"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.lilkuzco.missileprogram.MissileProgram"
+    ],
+    "client": [
+      "dev.lilkuzco.missileprogram.client.MissileProgramClient"
+    ],
+    "fabric-datagen": [
+      "dev.lilkuzco.missileprogram.datagen.MissileProgramDataGenerator"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*",
+    "kinetics": ">=0.1.4"
+  }
+}
