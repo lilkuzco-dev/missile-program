@@ -71,42 +71,62 @@ tools/devserver.sh            scripted headless server runs
 
 ## Warhead stat table — measured
 
-Damage measured with 1,000 HP test subjects at fixed distances, read in the same tick the blast
-resolved. Craters measured as the air fraction of each integer shell after detonating into solid
+**The anchor (ruled 2026-08-22): the lowest tier is ten times the damage of a TNT block.** A TNT
+block (explosion power 4) does 28.5 hearts at the centre in 26.2's `ServerExplosion`, falls to
+zero at 8 blocks and digs about a 4-block crater. The Hornet does 285 hearts, reaches 12 and digs
+6 — past TNT on every axis, so the weakest missile is never a smaller hole than the block it is
+measured against — and every rung above keeps the ratio it had before the anchor moved (×2, ×3.5,
+×5.5, ×8 on the centre figure). Nothing else about a tier changed: fire, fallout, launcher class
+and payload mass are as they were.
+
+Damage is measured as the amount reaching each subject — `DamageProbe`, on Fabric's `ALLOW_DAMAGE`
+hook: after exposure, before armour — read in the same tick the blast resolved. It used to be read
+as health lost and cannot be any more: vanilla caps `MAX_HEALTH` at 1,024, which is 512 hearts,
+and every tier above the Hornet now kills a subject outright. (The first re-measurement asked for
+100,000 HP, was silently clamped, and printed one constant at every distance of every tier.)
+Craters are measured as the air fraction of each integer shell after detonating into solid
 deepslate. Both commands ship: `/missileprogram damagetest` and `/missileprogram measure`.
 
 | Tier | Blast r | Crater r | Centre dmg | Fallout | Payload |
 |---|---|---|---|---|---|
-| **Hornet** (Conventional I) | 6 | 3.5 | 8 hearts | — | 40 kg |
-| **Breaker** (Conventional II) | 12 | 8 | 18 hearts | — | 90 kg |
-| **Mini** (Heavy I) | 22 | 14 | 32 hearts | 8 blocks / 120 s | 160 kg |
-| **Tactical** (Heavy II) | 38 | 24 | 52 hearts | 18 blocks / 300 s | 260 kg |
-| **Mass Destruction** (Heavy III) | 60 | 40 | 77 hearts | 32 blocks / 600 s | 400 kg |
+| *vanilla TNT, for scale* | 8 | ~4 | 28.5 hearts | — | — |
+| **Hornet** (Conventional I) | 12 | 6 | 285 hearts | — | 40 kg |
+| **Breaker** (Conventional II) | 18 | 10 | 570 hearts | — | 90 kg |
+| **Mini** (Heavy I) | 26 | 16 | 1,000 hearts | 8 blocks / 120 s | 160 kg |
+| **Tactical** (Heavy II) | 40 | 26 | 1,570 hearts | 18 blocks / 300 s | 260 kg |
+| **Mass Destruction** (Heavy III) | 60 | 40 | 2,280 hearts | 32 blocks / 600 s | 400 kg |
 
-**Observed damage falloff**, hearts by distance:
+**Observed damage falloff**, hearts by distance (measured 2026-08-22, subjects in open air):
 
-| Tier | 0 m | 5 m | 12 m | 20 m | 30 m | 40 m | 50 m | 60 m |
-|---|---|---|---|---|---|---|---|---|
-| Hornet | 8 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Breaker | 18 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Mini | 32 | 24 | 11 | 1 | 0 | 0 | 0 | 0 |
-| Tactical | 52 | 44 | 31 | 18 | 5 | 0 | 0 | 0 |
-| Mass Destruction | 77 | 68 | 55 | 41 | 26 | 14 | 4 | 0 |
+| Tier | 0 m | 2 m | 5 m | 8 m | 12 m | 16 m | 20 m | 25 m | 30 m | 40 m | 50 m |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hornet | 262 | 232 | 164 | 94 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Breaker | 533 | 487 | 382 | 280 | 151 | 40 | 0 | 0 | 0 | 0 | 0 |
+| Mini | 948 | 882 | 737 | 595 | 419 | 261 | 128 | 10 | 0 | 0 | 0 |
+| Tactical | 1,513 | 1,441 | 1,280 | 1,120 | 918 | 728 | 554 | 360 | 196 | 0 | 0 |
+| Mass Destruction | 2,221 | 2,146 | 1,978 | 1,810 | 1,593 | 1,387 | 1,191 | 962 | 751 | 393 | 0 |
 
 Every tier reaches exactly zero at its stated blast radius, which is the point of the falloff
-being `(1 − d/R)^k` rather than an inverse square: a player who reads "22 blocks" on a tooltip and
-stands at 23 takes nothing.
+being `(1 − d/R)^k` rather than an inverse square: a player who reads "26 blocks" on a tooltip and
+stands at 27 takes nothing.
 
-**Centre damage reads 2–3 hearts below the table value** for every tier. That is the exposure
+**Centre damage reads about 2.5% below the table value** for every tier. That is the exposure
 raycast, not a bug: a subject standing *at* the centre still has its own body between the blast and
 two of the three sample points.
 
-**Observed crater profiles** (air fraction by shell, detonated into solid rock):
+For a player: full netherite with Protection IV stops about 96% of blast damage, so the Hornet's
+285 hearts at the centre is still 11 — lethal. Armour buys distance, not survival at the centre,
+which is what "ten TNT blocks" was asked to mean.
+
+**Observed crater profiles** (air fraction by shell, detonated into solid rock). Measured at the
+0.1.0 radii; only the Mass Destruction crater is unchanged since. The Hornet (3.5 → 6) and Mini
+(14 → 16) have **not** been re-profiled — the shape is the same `BlastQueue` code at a larger
+radius, but the rows below are not measurements of the current numbers:
 
 | Tier | Fully cleared to | Ragged edge | Zero at |
 |---|---|---|---|
-| Hornet | shell 2 | 3 | 4 |
-| Mini | shell 9 | 12–13 | 14 |
+| Hornet *(at crater r 3.5)* | shell 2 | 3 | 4 |
+| Mini *(at crater r 14)* | shell 9 | 12–13 | 14 |
 | Mass Destruction | shell 17 | 33–39 | 40 |
 
 Bedrock survives every tier — blast resistance ≥ 100 is skipped.

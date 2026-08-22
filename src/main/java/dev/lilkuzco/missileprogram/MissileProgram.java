@@ -46,6 +46,7 @@ public final class MissileProgram implements ModInitializer {
         MissileProgramTab.register();
         dev.lilkuzco.missileprogram.worldgen.MissileProgramWorldgen.register();
         dev.lilkuzco.missileprogram.command.MissileProgramCommands.register();
+        dev.lilkuzco.missileprogram.command.DamageProbe.register();
         dev.lilkuzco.missileprogram.warhead.BlastQueue.register();
         dev.lilkuzco.missileprogram.warhead.FalloutManager.register();
         dev.lilkuzco.missileprogram.missile.LaunchTracker.register();

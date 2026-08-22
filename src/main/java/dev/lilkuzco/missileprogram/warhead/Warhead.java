@@ -3,7 +3,7 @@ package dev.lilkuzco.missileprogram.warhead;
 import java.util.List;
 
 /**
- * The warhead ladder. Four tiers, every one of them a tuning table and nothing else.
+ * The warhead ladder. Five tiers, every one of them a tuning table and nothing else.
  *
  * <p><b>These numbers are game balance, not physics.</b> They are round, they were chosen because
  * they felt right in a playtest, and they will be changed again the next time one of them feels
@@ -16,6 +16,14 @@ import java.util.List;
  * published value. That difference is the point: kinetics decides whether a thing flies, and it
  * should be honest about air and gravity. This file decides how much fun a thing is when it lands,
  * and it should be honest about being tuned.
+ *
+ * <p><b>The one anchor is vanilla TNT.</b> Ruled 2026-08-22: the lowest tier is ten times the
+ * damage of a TNT block, and the ladder climbs from there. A TNT block (explosion power 4) does
+ * 57 half-hearts at the centre — {@code (1 + 1) / 2 * 7 * (2 * 4) + 1} in 26.2's
+ * {@code ServerExplosion} — falling to zero at 8 blocks, and digs roughly a 4-block crater. So
+ * the Hornet does 570 at the centre, and its reach and crater are set past TNT's own so the
+ * weakest missile is not a smaller hole than the block it is measured against. Every rung above
+ * keeps the ratio it had before the anchor moved (x2, x3.5, x5.5, x8 on the centre figure).
  *
  * @param id              registry path; the item is named for it
  * @param displayTier     what the tooltip calls this rung
@@ -46,19 +54,20 @@ public record Warhead(
     // ---- conventional ----------------------------------------------------
 
     /**
-     * The cheap one. Roughly a TNT block's worth of hole and a bit more reach.
+     * The cheap one: ten TNT blocks' worth of damage at the centre, half again their reach and
+     * crater.
      *
      * <p>It exists to be spent. A player should fire twenty of these at a hillside because it is
      * funny, and the recipe is priced so that is affordable.
      */
     public static final Warhead HORNET = new Warhead(
             "hornet_warhead", "Conventional I",
-            6.0, 3.5, 20.0F, 1.0, false, 0.0, 0, false, 40.0);
+            12.0, 6.0, 570.0F, 1.0, false, 0.0, 0, false, 40.0);
 
     /** The better conventional: a real crater, still no lingering anything. */
     public static final Warhead BREAKER = new Warhead(
             "breaker_warhead", "Conventional II",
-            12.0, 8.0, 40.0F, 1.2, true, 0.0, 0, false, 90.0);
+            18.0, 10.0, 1140.0F, 1.2, true, 0.0, 0, false, 90.0);
 
     // ---- heavy -----------------------------------------------------------
 
@@ -70,12 +79,12 @@ public record Warhead(
      */
     public static final Warhead MINI = new Warhead(
             "mini_warhead", "Heavy I — Mini",
-            22.0, 14.0, 70.0F, 1.4, true, 8.0, 120, false, 160.0);
+            26.0, 16.0, 2000.0F, 1.4, true, 8.0, 120, false, 160.0);
 
     /** Mid heavy. Silo or rail launcher only; the cheap pad will not take it. */
     public static final Warhead TACTICAL = new Warhead(
             "tactical_warhead", "Heavy II — Tactical",
-            38.0, 24.0, 110.0F, 1.5, true, 18.0, 300, true, 260.0);
+            40.0, 26.0, 3140.0F, 1.5, true, 18.0, 300, true, 260.0);
 
     /**
      * Top of the ladder. Silo only, and priced like a programme rather than a craft.
@@ -86,7 +95,7 @@ public record Warhead(
      */
     public static final Warhead MASS_DESTRUCTION = new Warhead(
             "mass_destruction_warhead", "Heavy III — Mass Destruction",
-            60.0, 40.0, 160.0F, 1.6, true, 32.0, 600, true, 400.0);
+            60.0, 40.0, 4560.0F, 1.6, true, 32.0, 600, true, 400.0);
 
     /** Ordered weakest to strongest. The ladder a player climbs. */
     public static final List<Warhead> LADDER =

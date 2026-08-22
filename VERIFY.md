@@ -15,6 +15,10 @@ Built from the working tree on 2026-08-22; not yet tagged, released or in the ma
   and 1.7 from the dispersed aim point, identical in all four runs (nothing in the flight changed).
 - Flight frames, photographed from the side: the Minuteman climbing east in profile with the nose
   leading and the trail behind it; the impact frame shows the crater with no missile lying in it.
+- Warhead ladder re-anchored to ten TNT blocks at the lowest tier (Hornet 285 hearts / 12 / 6,
+  rungs above keep their ratios). Falloff re-measured for all five tiers on the headless dev
+  server through `DamageProbe`; every tier reaches zero at its stated radius. Crater profiles for
+  the two tiers whose radius changed are not re-measured.
 - Not released: no tag, no manifest change, `tools/postship-check.sh` not run.
 
 # Missile Program 0.1.0 verification

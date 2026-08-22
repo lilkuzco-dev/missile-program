@@ -464,6 +464,13 @@ public final class MissileProgramCommands {
      * <p>Damage is applied synchronously inside {@link AreaStrike#resolve}, so the reading is
      * taken in the same tick and cannot drift.
      */
+    /**
+     * Vanilla's MAX_HEALTH ceiling. Asking for more is silently clamped to this, which is how
+     * the first re-measurement read a constant at every distance; the reading itself no longer
+     * depends on it (see {@link DamageProbe}), it only keeps the small tiers' subjects alive.
+     */
+    private static final double SUBJECT_HP = 1024.0;
+
     private static int damageTest(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, "tier");
         Warhead warhead = tierByName(name);
@@ -497,8 +504,8 @@ public final class MissileProgramCommands {
             zombie.snapTo(centre.x + distance, centre.y, centre.z, 0.0F, 0.0F);
             var attribute = zombie.getAttribute(net.minecraft.world.entity.ai.attributes
                     .Attributes.MAX_HEALTH);
-            if (attribute != null) attribute.setBaseValue(1000.0);
-            zombie.setHealth(1000.0F);
+            if (attribute != null) attribute.setBaseValue(SUBJECT_HP);
+            zombie.setHealth((float) SUBJECT_HP);
             // No armour, no AI wandering off between spawn and blast.
             if (zombie instanceof net.minecraft.world.entity.Mob mob) {
                 mob.setNoAi(true);
@@ -508,7 +515,12 @@ public final class MissileProgramCommands {
             subjects.add(zombie);
         }
 
+        // The reading is the amount handed to hurtServer, captured on the way in: since the
+        // ladder was re-anchored to ten TNT blocks every tier above the Hornet kills a 1,024 HP
+        // subject outright, and a dead subject's health says nothing about the blast.
+        DamageProbe.arm();
         AreaStrike.resolve(level, centre, warhead);
+        java.util.Map<Integer, Float> reaching = DamageProbe.disarm();
 
         context.getSource().sendSuccess(() -> Component.literal(
                 "damage falloff for " + warhead.id() + " (stated blast r="
@@ -518,7 +530,7 @@ public final class MissileProgramCommands {
         StringBuilder line = new StringBuilder();
         for (int i = 0; i < subjects.size(); i++) {
             var zombie = subjects.get(i);
-            double taken = 1000.0 - zombie.getHealth();
+            double taken = reaching.getOrDefault(zombie.getId(), 0.0F);
             line.append(distances[i]).append('m').append(':')
                 .append(String.format("%.0f", taken / 2.0)).append("h  ");
             if (i % 5 == 4) {
