@@ -19,6 +19,13 @@ Built from the working tree on 2026-08-22; not yet tagged, released or in the ma
   rungs above keep their ratios). Falloff re-measured for all five tiers on the headless dev
   server through `DamageProbe`; every tier reaches zero at its stated radius. Crater profiles for
   the two tiers whose radius changed are not re-measured.
+- Blast cover bug found and fixed: a Hornet detonated with its centre one block inside stone
+  measured 0 hearts at every distance (rays cast from inside the ground). Now: full centre damage
+  with no cover check inside the crater radius, rays cast from the first open block above the
+  impact, and the buried shot measures identically to the open-air one. Falloff re-measured for
+  all five tiers with the crater plateau.
+- Silo/pad structure messages reworded to name a direction; build requirement added to the item
+  tooltips; `tools/devserver.sh` now waits for the server's "Done" line instead of a fixed sleep.
 - Not released: no tag, no manifest change, `tools/postship-check.sh` not run.
 
 # Missile Program 0.1.0 verification

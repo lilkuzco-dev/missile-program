@@ -47,6 +47,12 @@ public final class MissileProgramLangProvider extends FabricLanguageProvider {
         builder.add("missile_program.tooltip.damage", "Damage at centre: %s hearts");
         builder.add("missile_program.tooltip.denial", "Fallout: %s blocks for %ss");
         builder.add("missile_program.tooltip.silo_only", "Requires a silo");
+        builder.add("missile_program.tooltip.structure.pad",
+                "Build: 3x3 reinforced concrete directly under the pad");
+        builder.add("missile_program.tooltip.structure.silo",
+                "Build: shaft straight down, 8 deep, each level ringed by 8 reinforced concrete (64)");
+        builder.add("missile_program.tooltip.structure.sky",
+                "Needs 5 clear blocks straight above");
 
         builder.add(MissileProgramItems.MISSILE_BODY, "Missile Body");
         builder.add(MissileProgramBlocks.REINFORCED_CONCRETE, "Reinforced Concrete");

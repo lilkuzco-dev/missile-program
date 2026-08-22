@@ -27,7 +27,12 @@ import java.util.List;
  * impact <em>means</em> was always going to be the consumer's job. This is that decision.
  *
  * <p>Three things happen here and their order matters. Entities are hurt <b>first</b>, while the
- * terrain they were standing behind still exists, so cover works. The denial zone is registered
+ * terrain they were standing behind still exists, so cover works — <em>outside the crater</em>.
+ * Inside it the cover is about to be removed by the same strike, and until 2026-08-22 that was
+ * the loophole: a missile that came down in a castle's courtyard, or a block under its surface,
+ * had every ray to every defender blocked by masonry or dirt, hurt nobody, and then dug the
+ * castle out from around them. Players reported NPCs surviving direct hits from Mass Destruction
+ * warheads, and they were right. The denial zone is registered
  * <b>second</b>, so it is live before anyone can walk back in. The crater is dug <b>last and over
  * many ticks</b>, because a 40-block radius is half a million block positions and doing that in one
  * tick is not a big explosion, it is a frozen server.
@@ -59,10 +64,12 @@ public final class AreaStrike {
 
     private static void hurtEntities(ServerLevel level, Vec3 centre, Warhead warhead) {
         double r = warhead.blastRadius();
+        double crater = warhead.terrainRadius();
         AABB box = new AABB(centre.x - r, centre.y - r, centre.z - r,
                 centre.x + r, centre.y + r, centre.z + r);
 
         DamageSource source = level.damageSources().explosion(null, null);
+        Vec3 origin = rayOrigin(level, centre, crater);
 
         for (Entity entity : level.getEntities((Entity) null, box, AreaStrike::isHurtable)) {
             Vec3 target = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0);
@@ -70,9 +77,11 @@ public final class AreaStrike {
             float damage = warhead.damageAt(distance);
             if (damage <= 0.0F) continue;
 
-            // Cover matters. A player behind a hill takes a fraction, not the full centre value —
-            // otherwise the only counterplay to a missile is not being in the county.
-            double exposure = exposure(level, centre, target);
+            // Cover matters — outside the crater. A player behind a hill takes a fraction, not
+            // the full centre value; otherwise the only counterplay to a missile is not being in
+            // the county. Inside the crater there is no hill by the time the dust settles, so
+            // nobody in it gets to stand behind one.
+            double exposure = distance <= crater ? 1.0 : exposure(level, origin, target);
             if (exposure <= 0.0) continue;
 
             entity.hurtServer(level, source, (float) (damage * exposure));
@@ -92,6 +101,27 @@ public final class AreaStrike {
             return !player.isCreative() && !player.isSpectator();
         }
         return entity instanceof LivingEntity;
+    }
+
+    /**
+     * Where the cover rays are cast from: the impact point, lifted to the first block above it
+     * that has no collision shape.
+     *
+     * <p>A kinetics impact is reported where the body met the ground, which can be a block or
+     * two under the surface. Rays cast from inside the dirt hit the dirt, every subject in the
+     * open reads as shielded, and the strike hurts nobody outside the crater. The lift is capped
+     * at the crater radius so a strike into a cliff face does not start its rays on the plateau
+     * above.
+     */
+    private static Vec3 rayOrigin(ServerLevel level, Vec3 centre, double limit) {
+        BlockPos.MutableBlockPos pos = BlockPos.containing(centre).mutable();
+        int lifted = 0;
+        int max = (int) Math.ceil(limit);
+        while (lifted < max && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+            pos.move(0, 1, 0);
+            lifted++;
+        }
+        return lifted == 0 ? centre : new Vec3(centre.x, pos.getY() + 0.5, centre.z);
     }
 
     /**

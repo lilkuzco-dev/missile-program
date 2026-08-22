@@ -29,7 +29,9 @@ import java.util.List;
  * @param displayTier     what the tooltip calls this rung
  * @param blastRadius     radius in blocks at which damage has fallen to zero
  * @param terrainRadius   radius in blocks within which terrain is destroyed - always smaller than
- *                        the blast radius, so a hit hurts further than it digs
+ *                        the blast radius, so a hit hurts further than it digs. Also the
+ *                        full-damage core: everything inside takes the centre figure, with no
+ *                        cover, because the cover is about to stop existing
  * @param maxDamage       damage at the centre, in half-hearts, before falloff and armour
  * @param falloffExponent 1.0 is linear falloff; higher concentrates damage toward the centre
  * @param fire            whether the blast leaves fires behind
@@ -109,14 +111,19 @@ public record Warhead(
     /**
      * Damage at a given distance, before armour and before line-of-sight.
      *
-     * <p>Falloff is {@code (1 - d/R)^exponent}, which is zero exactly at the edge rather than
-     * asymptotically near it — so the stated blast radius is the honest one. A player who reads
-     * "22 blocks" on a tooltip and stands at 23 takes nothing, which is the only way a tooltip
-     * number is worth printing.
+     * <p>The centre figure holds across the whole crater. Ruled 2026-08-22 after NPCs walked out
+     * of Mass Destruction strikes: the hole is where everything is destroyed, and a falloff that
+     * had already shed a third of the damage by the crater's edge was the wrong shape for that.
+     * Falloff runs from the crater's edge to the blast radius as {@code (1 - d'/R')^exponent},
+     * which is zero exactly at the edge rather than asymptotically near it — so the stated blast
+     * radius is the honest one. A player who reads "26 blocks" on a tooltip and stands at 27
+     * takes nothing, which is the only way a tooltip number is worth printing.
      */
     public float damageAt(double distance) {
         if (distance >= blastRadius) return 0.0F;
-        double falloff = Math.pow(1.0 - distance / blastRadius, falloffExponent);
+        if (distance <= terrainRadius) return maxDamage;
+        double span = blastRadius - terrainRadius;
+        double falloff = Math.pow(1.0 - (distance - terrainRadius) / span, falloffExponent);
         return (float) (maxDamage * falloff);
     }
 

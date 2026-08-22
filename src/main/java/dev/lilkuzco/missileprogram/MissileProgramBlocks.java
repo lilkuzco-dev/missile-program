@@ -138,9 +138,14 @@ public final class MissileProgramBlocks {
         Block block = Registry.register(BuiltInRegistries.BLOCK, blockKey,
                 factory.apply(properties.setId(blockKey)));
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
+        Item.Properties itemProperties = new Item.Properties()
+                .useBlockDescriptionPrefix().setId(itemKey);
+        // Launchers carry their structure requirement on the item (see LauncherBlockItem).
         Registry.register(BuiltInRegistries.ITEM, itemKey,
-                new BlockItem(block, new Item.Properties()
-                        .useBlockDescriptionPrefix().setId(itemKey)));
+                block instanceof dev.lilkuzco.missileprogram.launcher.LauncherBlock launcher
+                        ? new dev.lilkuzco.missileprogram.launcher.LauncherBlockItem(
+                                launcher, itemProperties)
+                        : new BlockItem(block, itemProperties));
         return block;
     }
 

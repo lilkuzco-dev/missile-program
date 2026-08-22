@@ -57,16 +57,25 @@ PROPS
   printf 'BOOT=%s DELAY=%s commands=%s\n' "$BOOT" "$DELAY" "$#" >&2
 } 2>/dev/null
 
+#   4. Boot is waited for, not slept through. A fixed sleep was fine until a Minecraft client was
+#      running on the same machine: the boot took longer than the sleep, every command landed
+#      before the overworld existed and "unexpected error"ed, `stop` was swallowed with them, and
+#      the server ran until something killed it. BOOT is now the ceiling (x6) on waiting for the
+#      server's own "Done (" line.
 perl -e '
   $| = 1;
-  my ($boot, $delay, @cmds) = @ARGV;
-  sleep $boot;
+  my ($boot, $delay, $log, @cmds) = @ARGV;
+  my $waited = 0;
+  until (-f $log && `grep -c "Done (" "$log"` > 0) {
+      sleep 1;
+      last if ++$waited > $boot * 6;
+  }
   for my $c (@cmds) {
       print "$c\n";
       sleep $delay;
   }
   print "stop\n";
-' "$BOOT" "$DELAY" "$@" | ./gradlew runServer --no-daemon --console=plain > "$LOG" 2>&1
+' "$BOOT" "$DELAY" "$LOG" "$@" | ./gradlew runServer --no-daemon --console=plain > "$LOG" 2>&1
 
 echo "--- log: $LOG"
 if grep -qiE '\bERROR\b|Exception|Caused by' "$LOG"; then

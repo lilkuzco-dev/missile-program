@@ -96,23 +96,31 @@ deepslate. Both commands ship: `/missileprogram damagetest` and `/missileprogram
 | **Tactical** (Heavy II) | 40 | 26 | 1,570 hearts | 18 blocks / 300 s | 260 kg |
 | **Mass Destruction** (Heavy III) | 60 | 40 | 2,280 hearts | 32 blocks / 600 s | 400 kg |
 
-**Observed damage falloff**, hearts by distance (measured 2026-08-22, subjects in open air):
+**Observed damage falloff**, hearts by distance (measured 2026-08-22, after the crater plateau):
 
 | Tier | 0 m | 2 m | 5 m | 8 m | 12 m | 16 m | 20 m | 25 m | 30 m | 40 m | 50 m |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Hornet | 262 | 232 | 164 | 94 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Breaker | 533 | 487 | 382 | 280 | 151 | 40 | 0 | 0 | 0 | 0 | 0 |
-| Mini | 948 | 882 | 737 | 595 | 419 | 261 | 128 | 10 | 0 | 0 | 0 |
-| Tactical | 1,513 | 1,441 | 1,280 | 1,120 | 918 | 728 | 554 | 360 | 196 | 0 | 0 |
-| Mass Destruction | 2,221 | 2,146 | 1,978 | 1,810 | 1,593 | 1,387 | 1,191 | 962 | 751 | 393 | 0 |
+| Hornet | 285 | 285 | 285 | 187 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Breaker | 570 | 570 | 570 | 570 | 400 | 106 | 0 | 0 | 0 | 0 | 0 |
+| Mini | 1,000 | 1,000 | 1,000 | 1,000 | 1,000 | 996 | 486 | 39 | 0 | 0 | 0 |
+| Tactical | 1,570 | 1,570 | 1,570 | 1,570 | 1,570 | 1,570 | 1,570 | 1,570 | 946 | 0 | 0 |
+| Mass Destruction | 2,280 | 2,280 | 2,280 | 2,280 | 2,280 | 2,280 | 2,280 | 2,280 | 2,280 | 2,278 | 0 |
 
 Every tier reaches exactly zero at its stated blast radius, which is the point of the falloff
 being `(1 − d/R)^k` rather than an inverse square: a player who reads "26 blocks" on a tooltip and
 stands at 27 takes nothing.
 
-**Centre damage reads about 2.5% below the table value** for every tier. That is the exposure
-raycast, not a bug: a subject standing *at* the centre still has its own body between the blast and
-two of the three sample points.
+**The crater is the full-damage core.** Ruled 2026-08-22 after NPCs walked out of Mass
+Destruction strikes. Inside the crater radius the centre figure applies to everything, with no
+cover check, because that cover is removed by the same strike; falloff runs from the crater's edge
+to the blast radius. Outside the crater, three rays from the impact point decide exposure — and
+they now start from the first open block *above* the impact point, not from inside the ground. A
+kinetics impact is reported where the body met the terrain, which can be a block under the
+surface, and rays cast from inside dirt hit the dirt. Measured the same day, before the fix: a
+Hornet with its centre one block inside a stone slab did **0 hearts at every distance, including
+the subject standing at the centre**. That is precisely what players saw as NPCs surviving direct
+hits. After the fix the buried shot reads identically to the open-air one (285 / 285 / 285 / 187 /
+0), and the old 2–3% centre loss to the exposure raycast is gone with it.
 
 For a player: full netherite with Protection IV stops about 96% of blast damage, so the Hornet's
 285 hearts at the centre is still 11 — lethal. Armour buys distance, not survival at the centre,
@@ -163,11 +171,17 @@ tier an afternoon.
 
 | | Launch Pad | Rail Launcher | Missile Silo |
 |---|---|---|---|
-| Structure | 3×3 concrete apron | none — rides rails | 8-deep lined shaft |
+| Structure | 3×3 reinforced concrete directly **under** the pad | none — rides rails | shaft straight **down** under the silo: 8 air blocks, each ringed by 8 reinforced concrete (64) |
 | Booster | none | 120 kg | 340 kg |
 | Max warhead | Mini | Tactical | **all** |
 | Guidance slot | no | yes | yes |
 | Countdown | 10 s, abortable | 10 s, abortable | 10 s, abortable |
+
+Every launcher also needs 5 air blocks straight **up** from it. The silo's shaft is the thing
+people miss: nothing beside the silo matters, it is the column *beneath* it — dig 8 down from the
+block the silo sits on, and line every level of that hole with reinforced concrete on all eight
+sides (64 blocks), leaving the centre open. The terminal says which of these is missing and in
+which direction.
 
 Both recipes are cheap and neither will fire without what has to be built around it. Pricing a
 launcher by what you build rather than what you craft is what makes a silo an installation rather

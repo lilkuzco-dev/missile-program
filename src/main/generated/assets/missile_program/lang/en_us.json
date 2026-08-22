@@ -51,5 +51,8 @@
   "missile_program.tooltip.crater": "Crater radius: %s blocks",
   "missile_program.tooltip.damage": "Damage at centre: %s hearts",
   "missile_program.tooltip.denial": "Fallout: %s blocks for %ss",
-  "missile_program.tooltip.silo_only": "Requires a silo"
+  "missile_program.tooltip.silo_only": "Requires a silo",
+  "missile_program.tooltip.structure.pad": "Build: 3x3 reinforced concrete directly under the pad",
+  "missile_program.tooltip.structure.silo": "Build: shaft straight down, 8 deep, each level ringed by 8 reinforced concrete (64)",
+  "missile_program.tooltip.structure.sky": "Needs 5 clear blocks straight above"
 }
