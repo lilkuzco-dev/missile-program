@@ -94,7 +94,11 @@ public final class MissileProgramCommands {
                         .then(Commands.argument("elevation",
                                         com.mojang.brigadier.arguments.DoubleArgumentType
                                                 .doubleArg(-90, 90))
-                                .executes(MissileProgramCommands::showMissile)))
+                                .executes(MissileProgramCommands::showMissile)
+                                .then(Commands.argument("heading",
+                                                com.mojang.brigadier.arguments.DoubleArgumentType
+                                                        .doubleArg(-180, 180))
+                                        .executes(MissileProgramCommands::showMissile))))
 
                 .then(Commands.literal("flights")
                         .executes(MissileProgramCommands::flights))
@@ -171,23 +175,37 @@ public final class MissileProgramCommands {
     private static int showMissile(CommandContext<CommandSourceStack> context) {
         double elevation = com.mojang.brigadier.arguments.DoubleArgumentType
                 .getDouble(context, "elevation");
+        // Heading is optional and defaults to due +z (0). It exists because heading 0 is the one
+        // heading a mirrored yaw cannot show, and a board that only ever tested it passed a
+        // missile that flew east tail-first.
+        double heading = 0.0;
+        try {
+            heading = com.mojang.brigadier.arguments.DoubleArgumentType
+                    .getDouble(context, "heading");
+        } catch (IllegalArgumentException absent) {
+            // Not given.
+        }
         ServerLevel level = context.getSource().getLevel();
         net.minecraft.world.phys.Vec3 at = context.getSource().getPosition();
 
         MissileEntity missile = new MissileEntity(level);
         missile.setPos(at.x, at.y, at.z);
 
-        // Aim it by handing it a velocity it will never have: due +z at the requested elevation.
+        // Aim it by handing it a velocity it will never have, along the requested heading
+        // (atan2(vx, vz), so 90 is east) at the requested elevation.
         double rad = Math.toRadians(elevation);
-        missile.aimAlong(0.0, Math.sin(rad), Math.cos(rad));
+        double hrad = Math.toRadians(heading);
+        missile.aimAlong(Math.sin(hrad) * Math.cos(rad), Math.sin(rad),
+                Math.cos(hrad) * Math.cos(rad));
 
         if (!level.addFreshEntity(missile)) {
             context.getSource().sendFailure(Component.literal("could not spawn the missile view"));
             return 0;
         }
+        double shownHeading = heading;
         context.getSource().sendSuccess(() -> Component.literal(String.format(
-                "missile view at %.0f %.0f %.0f, elevation %.0f deg",
-                at.x, at.y, at.z, elevation)), false);
+                "missile view at %.0f %.0f %.0f, elevation %.0f deg, heading %.0f deg",
+                at.x, at.y, at.z, elevation, shownHeading)), false);
         return 1;
     }
 

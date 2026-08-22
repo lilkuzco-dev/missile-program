@@ -408,6 +408,10 @@ def build(target):
     write_png(os.path.join(target, 'entity', 'missile.png'), 64, 64,
               missile_sheet(64, 64, WH_HEAVY_BODY, HAZARD, 0x51A96))
 
+    # A flat white sheet for the Minuteman mesh. Its colour is entirely vertex colour, but the
+    # entity render types all sample a texture, so one that contributes nothing is bound.
+    write_png(os.path.join(target, 'entity', 'white.png'), 16, 16, [(255, 255, 255, 255)] * 256)
+
 
 def main():
     parser = argparse.ArgumentParser()

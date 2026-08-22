@@ -244,11 +244,18 @@ public final class LaunchTracker {
 
             // The trail. Emitted from the BODY's position rather than the entity's, so it is
             // correct even when there is no entity to read it from.
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
-                    p.x(), p.y(), p.z(), 2, 0.05, 0.05, 0.05, 0.0);
+            //
+            // Sized for the 18-block Minuteman since 0.1.1. Two smoke and three flame a tick were
+            // drawn for a 1.6-block cube and vanished behind the real missile from 30 blocks
+            // away. The spread is the radius of the aft skirt, so the plume is as wide as the
+            // nozzle end it comes out of.
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+                    p.x(), p.y(), p.z(), 6, 0.5, 0.5, 0.5, 0.02);
             if (state.phase().isPowered() && state.stageFuel() > 0.0) {
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
-                        p.x(), p.y(), p.z(), 3, 0.08, 0.08, 0.08, 0.01);
+                        p.x(), p.y(), p.z(), 12, 0.45, 0.45, 0.45, 0.04);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                        p.x(), p.y(), p.z(), 4, 0.4, 0.4, 0.4, 0.03);
             }
         }
     }
@@ -278,6 +285,14 @@ public final class LaunchTracker {
         if (server == null) return;
         ServerLevel level = server.getLevel(flight.dimension());
         if (level == null) return;
+
+        // The body is gone, so the picture of it goes too. Until 0.1.1 the view was left lying
+        // at the impact point: at 1.6 blocks nobody noticed a missile in the crater, at 18 the
+        // first impact photograph did.
+        if (flight.viewId() >= 0
+                && level.getEntity(flight.viewId()) instanceof MissileEntity view) {
+            view.discard();
+        }
 
         // Two misses, and the first is the one that matters. Distance from where the PLAYER
         // pointed is the shot's accuracy; distance from the dispersed aim point only says whether

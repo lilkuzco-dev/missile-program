@@ -1,0 +1,31 @@
+# Exported by three-d-stage
+newmtl interstage
+Kd 0.0168 0.0168 0.0369
+Ks 0.2000 0.2000 0.2000
+Ns 100
+d 1.0000
+
+newmtl stage_blue
+Kd 0.0423 0.1022 0.2623
+Ks 0.2000 0.2000 0.2000
+Ns 70
+d 1.0000
+
+newmtl stencil_white
+Kd 0.6867 0.6724 0.8070
+Ks 0.2000 0.2000 0.2000
+Ns 60
+d 1.0000
+
+newmtl stage_purple
+Kd 0.1441 0.0685 0.3325
+Ks 0.2000 0.2000 0.2000
+Ns 40
+d 1.0000
+
+newmtl shroud_indigo
+Kd 0.0252 0.0232 0.0844
+Ks 0.2000 0.2000 0.2000
+Ns 110
+d 1.0000
+

@@ -9,7 +9,11 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * The missile: nose cone, body, four fins.
+ * The fallback missile: nose cone, body, four fins.
+ *
+ * <p>Since 0.1.1 the missile drawn is the LGM-30G Minuteman III mesh loaded by
+ * {@code MissileMeshes}; this cube model is what the renderer falls back to if that file cannot
+ * be loaded, and the render battery fails the run when it is the one photographed.
  *
  * <p><b>Positive y is up and the nose points along +y.</b> {@code submitModel} applies the 1/16
  * model-space scale itself and does not apply the vertical flip an entity renderer traditionally

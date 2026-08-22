@@ -1,5 +1,6 @@
 package dev.lilkuzco.missileprogram.client;
 
+import dev.lilkuzco.missileprogram.client.mesh.MissileMeshes;
 import dev.lilkuzco.missileprogram.missile.LaunchTracker;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -78,23 +79,48 @@ public class MissileRenderTest implements FabricClientGameTest {
             // ---- 3. THE MISSILE, which is what all of this is for --------------
             //
             // The model board. A missile in flight is a few pixels tall, hundreds of blocks away
-            // and moving; this stands one still, next to the camera, at four elevations, and
+            // and moving; this stands one still, near the camera, at four elevations, and
             // answers "is it drawn and is it pointing the right way" in one run instead of six.
+            //
+            // Distances are set for the real-scale Minuteman: 18 blocks from base to nose. The
+            // base sits at Y=120 so that the nose stays inside the cleared box whichever way it
+            // points (138 straight up, 104 at -60), and the camera stands 30 blocks off, where
+            // the 70-degree frame spans about 42 blocks and the whole missile fits either way up.
             server.runCommand("gamemode spectator @p");
             for (int i = 0; i < 4; i++) {
                 double elevation = new double[] {90.0, 40.0, 0.0, -60.0}[i];
                 server.runCommand("kill @e[type=missile_program:missile]");
-                server.runCommand("execute positioned 0 101 6 run missileprogram showmissile "
+                server.runCommand("execute positioned 0 120 6 run missileprogram showmissile "
                         + elevation);
                 // Camera to the WEST looking east, so the missile is seen in PROFILE. The first
                 // version stood behind it looking along its own flight vector, which draws a
                 // perfectly correct missile as a four-pixel dot and proves nothing about the
                 // angle - the exact failure a model board exists to avoid.
-                server.runCommand("tp @p -7 101.5 6 -90 0");
+                server.runCommand("tp @p -30 120 6 -90 0");
                 context.waitTicks(30);
                 context.takeScreenshot("missile_model_elev_" + (int) elevation);
             }
             server.runCommand("kill @e[type=missile_program:missile]");
+
+            // One more, flying EAST, photographed from the south looking north so that east is
+            // the right of the frame. The four above all fly +z, which is heading 0, and heading
+            // 0 is the one heading a sign error in the yaw cannot touch: the Minuteman flew its
+            // entire first battery tail-first along +x with a model board that passed. The nose
+            // has to be on the right.
+            server.runCommand("execute positioned 0 120 6 run missileprogram showmissile 0 90");
+            server.runCommand("tp @p 0 120 36 180 0");
+            context.waitTicks(30);
+            context.takeScreenshot("missile_model_heading_east");
+            server.runCommand("kill @e[type=missile_program:missile]");
+
+            // The board has to have photographed the Minuteman, not the cube fallback. A fallback
+            // renders cleanly and looks fine in a screenshot, which is exactly why it is asserted
+            // rather than left to the reader.
+            MissileMeshes.Status meshStatus = MissileMeshes.status();
+            if (!meshStatus.loaded()) {
+                throw new AssertionError("the missile mesh did not load, so the model board "
+                        + "photographed the cube fallback: " + meshStatus.detail());
+            }
 
             // ---- 4. the screens ------------------------------------------------
             //
@@ -142,7 +168,14 @@ public class MissileRenderTest implements FabricClientGameTest {
             // Directly behind the launch axis, looking due east (+X, which is yaw -90) and 25
             // degrees up. The missile leaves at 40 degrees along +X, so it climbs straight up the
             // middle of the frame. Two earlier attempts guessed the yaw and photographed sky.
-            server.runCommand("tp @p -6 100 0 -90 -25");
+            // Moved for the real-scale Minuteman, twice. At 6 blocks an 18-block missile was a
+            // wall of blue filling the frame; at 30 blocks behind the axis it was a tail-on dot
+            // by the second frame, because looking along the flight path foreshortens the one
+            // thing the photograph exists to show. So: SOUTH of the pad looking north (yaw 180),
+            // pitched up 20, with the shot flying east across the frame in profile. At 62 blocks
+            // the frame spans about 150 wide and 85 tall, which holds the first 2.5 seconds of a
+            // 40-degree climb, and the plume is seen from the side instead of end-on.
+            server.runCommand("tp @p 0 105 62 180 -20");
             context.waitTicks(30);
             LaunchTracker.clearLastImpact();
             server.runCommand(

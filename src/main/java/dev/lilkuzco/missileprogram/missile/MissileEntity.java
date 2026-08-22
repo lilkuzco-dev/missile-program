@@ -70,6 +70,24 @@ public class MissileEntity extends Entity {
 
     public float heading() { return entityData.get(HEADING); }
 
+    /**
+     * How far away the missile is still drawn.
+     *
+     * <p>Vanilla sizes this from the hitbox — 64 blocks for anything under a block across — and
+     * the hitbox here is 0.6 while the Minuteman drawn over it is 18 blocks long. The first
+     * flight photographs showed exactly that: lift-off, one frame of climb, then empty sky as
+     * the missile blinked out 64 blocks from the camera while still the size of a building. Sized
+     * from the model instead; the tracking range (12 chunks) is the real ceiling.
+     */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSq) {
+        double reach = VISUAL_LENGTH * 64.0 * Entity.getViewScale();
+        return distanceSq < reach * reach;
+    }
+
+    /** Base to nose of the drawn model, in blocks. The mesh is client-only; this is its shadow. */
+    private static final double VISUAL_LENGTH = 18.0;
+
     public float elevation() { return entityData.get(ELEVATION); }
 
     public boolean burning() { return entityData.get(BURNING); }

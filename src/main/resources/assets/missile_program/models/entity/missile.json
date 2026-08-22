@@ -1,0 +1,5 @@
+{
+  "mesh": "missile_program:models/entity/lgm-30g-minuteman-iii.obj",
+  "origin": [0.0, 0.0, 0.0],
+  "scale": 1.0
+}

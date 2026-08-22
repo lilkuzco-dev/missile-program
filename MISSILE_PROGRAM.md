@@ -61,7 +61,8 @@ src/main/java/dev/lilkuzco/missileprogram/
 ├── command/  MissileProgramCommands.java   the verification harness
 └── datagen/  recipes, loot, tags, lang, ore worldgen
 
-src/client/java/…/client/     screens, the missile model and renderer, the render battery
+src/client/java/…/client/     screens, the renderer, the render battery
+src/client/java/…/client/mesh/ the OBJ/MTL loader that draws the Minuteman
 tools/gen-textures.py         every texture, computed; --check verifies the tree matches
 tools/devserver.sh            scripted headless server runs
 ```
@@ -235,8 +236,9 @@ an hour left alone is an hour of work done.
 The two exceptions are deliberate. The launcher countdowns run on their own ticks, because a
 countdown that pauses when nobody is nearby is a launcher waiting for its operator, not a bug.
 
-**Nothing that draws ships unlooked-at** (rule 9). `./gradlew runGametest` writes 25 screenshots to
-`build/run-gametest/screenshots/` — every block, every item, the missile model at four elevations,
+**Nothing that draws ships unlooked-at** (rule 9). `./gradlew runGametest` writes 26 screenshots to
+`build/run-gametest/screenshots/` — every block, every item, the missile model at four elevations
+and flying east,
 both screens, and a live launch photographed from ignition to impact. That last one is also the
 client smoke test: a full launch-to-impact cycle with the renderer, the particle trail and the
 blast all running on a real client. The command targets the actual superflat surface rather than a
@@ -255,6 +257,36 @@ Reading them found five things nothing headless could:
 
 ---
 
+## The model
+
+Since 0.1.1 the missile is an LGM-30G Minuteman III: 6,480 triangles in 24 parts, shipped as the
+artist's `.obj` and `.mtl` unmodified under `assets/missile_program/models/entity/`, with a sidecar
+`missile.json` that says how to stand it in the world (`origin` at the base, `scale` 1.0). It is
+built in metres and flown at real scale — 18 blocks base to nose — which is the same convention the
+aircraft mod's airframes use.
+
+The loader (`client/mesh/ObjLoader`) is deliberately strict. The `.mtl` is **required**: an OBJ's
+colours live in a separate file that is easy to lose (this one arrived in a different folder from
+its geometry), and a model drawn in flat white with nothing said is the failure that strictness
+exists to prevent. `Kd` is read as linear and converted to sRGB, because the exporter that wrote it
+also wrote the aircraft GLBs, which are linear by specification and rendered nearly black until
+converted. Colour is per part, through a flat white texture, so it lives entirely in the vertex.
+
+The old cube model is still the fallback if the file cannot be loaded, and the render battery
+**fails the run** if that is what the model board photographed. The entity is still 0.6 blocks
+square: the renderer culls against the mesh's own extent so the missile does not blink out when its
+base leaves the frame.
+
+The first battery with the real model found three things the cube had hidden, all fixed in 0.1.1:
+the renderer turned the missile by `-heading` where the entity's `atan2(vx, vz)` heading wants
+`+heading`, so every shot not along ±z **flew tail-first** — heading 0 is the one heading the sign
+cannot touch, and it was the only one the board tested, so the board now also flies one east; the
+view entity was never discarded at detonation and lay in every crater; and vanilla's render cutoff
+is sized from the 0.6-block hitbox, so the missile blinked out 64 blocks from the camera while
+still the size of a building.
+
+---
+
 ## Verification commands
 
 ```
@@ -265,7 +297,7 @@ Reading them found five things nothing headless could:
 /missileprogram damagetest <tier>             damage falloff against 1,000 HP subjects
 /missileprogram launch <tier> <launcher> <guided|unguided> <x y z>
 /missileprogram buildlauncher <pad|silo|rail> <tier> <guidance> <x y z>
-/missileprogram showmissile <elevation>       the model board
+/missileprogram showmissile <elevation> [heading]   the model board (heading: 0 is +z, 90 is east)
 /missileprogram flights | fallout             what is in the air, what is still contaminated
 ```
 

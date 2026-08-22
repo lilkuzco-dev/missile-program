@@ -1,3 +1,22 @@
+# Missile Program 0.1.1 verification (unreleased)
+
+Built from the working tree on 2026-08-22; not yet tagged, released or in the manifest.
+
+- Change: the missile is the LGM-30G Minuteman III mesh (the artist's OBJ + MTL, 6,480 triangles,
+  24 parts, real scale at 18 blocks) in place of the cube model, plus three fixes the real model
+  exposed: a mirrored heading (every shot off the ±z axis flew tail-first), the view entity left
+  lying in every crater, and vanilla's 64-block render cutoff sized from the 0.6-block hitbox.
+- `./gradlew build runGametest`: PASS on Java 25, four consecutive runs; all 26 screenshots read
+  after each.
+- Model board: five frames — elevations 90/40/0/−60 flying +z, and elevation 0 flying east from a
+  north-facing camera — the nose leads in every one, and the battery asserts the mesh (not the
+  cube fallback) is what it photographed.
+- Guided Mini/rail integration shot: 260-block commanded range; impact miss 3.3 blocks commanded
+  and 1.7 from the dispersed aim point, identical in all four runs (nothing in the flight changed).
+- Flight frames, photographed from the side: the Minuteman climbing east in profile with the nose
+  leading and the trail behind it; the impact frame shows the crater with no missile lying in it.
+- Not released: no tag, no manifest change, `tools/postship-check.sh` not run.
+
 # Missile Program 0.1.0 verification
 
 Verified from release commit `fda2d32b562fef54d42198b85caa1c36689156f4` on 2026-08-18.
